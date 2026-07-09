@@ -1,11 +1,13 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ["./src/**/*.{js,jsx,ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     fontFamily: {
-      inter: ["Inter", "sans-serif"],
+      sans: ['"DM Sans"', "sans-serif"],
+      display: ['"Space Grotesk"', "sans-serif"],
+      inter: ['"DM Sans"', "sans-serif"],
       "edu-sa": ["Edu SA Beginner", "cursive"],
-      mono: ["Roboto Mono", "monospace"],
+      mono: ['"JetBrains Mono"', "monospace"],
     },
     colors: {
       white: "#fff",

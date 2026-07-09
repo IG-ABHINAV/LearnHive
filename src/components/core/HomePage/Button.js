@@ -5,9 +5,12 @@ const Button = ({children, active, linkto}) => {
   return (
     <Link to={linkto}>
 
-        <div className={`text-center text-[13px] sm:text-[16px] px-6 py-3 rounded-md font-bold shadow-[2px_2px_0px_0px_rgba(255,255,255,0.18)]
-        ${active ? "bg-yellow-50 text-black":" bg-richblack-800"}
-        hover:scale-95 transition-all duration-200 hover:shadow-none
+        <div className={`text-center text-[13px] sm:text-[16px] px-6 py-3 rounded-full border font-bold transition-all duration-200
+        ${
+          active
+            ? "border-[#FFB347] bg-[#FFB347] text-richblack-900 shadow-[6px_6px_0px_0px_rgba(255,122,89,0.72)] hover:-translate-y-0.5 hover:-translate-x-0.5 hover:shadow-[8px_8px_0px_0px_rgba(255,122,89,0.72)]"
+            : "border-richblack-600 bg-richblack-800 text-richblack-5 shadow-[6px_6px_0px_0px_rgba(7,18,28,0.45)] hover:border-[#79C7FF] hover:text-[#79C7FF]"
+        }
         `}>
             {children}
         </div>

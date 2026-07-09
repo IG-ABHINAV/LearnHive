@@ -1,5 +1,3 @@
-w;
-
 import React from "react";
 import HighlightText from "../HomePage/HighlightText";
 import CTAButton from "../../core/HomePage/Button";
@@ -18,7 +16,7 @@ const LearningGridArray = [
     order: 1,
     heading: "Curriculum Based on Industry Needs",
     description:
-      "Save time and money! The Belajar curriculum is made to be easier to understand and in line with industry needs.",
+      "Every track is built with hiring signals in mind, so learners spend more time practicing what teams actually use.",
   },
   {
     order: 2,

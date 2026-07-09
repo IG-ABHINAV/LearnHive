@@ -1,16 +1,80 @@
-/* write your css here */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Global app styles */
 
-@layer utilities {
-    .gradient-custom {
-      background: linear-gradient(123.77deg, #8a2be2 -6.46%, orange 59.04%, #f8f8ff 124.53%);
-    }
-  }
-  
-html,body{
-    overflow-x: hidden;
+:root {
+  --paper: #f7f3ea;
+  --ink: #07121c;
+  --ink-soft: #102739;
+  --amber: #ffb347;
+  --coral: #ff7a59;
+  --sky: #79c7ff;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 179, 71, 0.14), transparent 24%),
+    radial-gradient(circle at 85% 8%, rgba(121, 199, 255, 0.14), transparent 22%),
+    linear-gradient(180deg, #07121c 0%, #0d1a26 48%, #08111b 100%);
+}
+
+.home-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 20% 8%, rgba(255, 122, 89, 0.18), transparent 16%),
+    radial-gradient(circle at 80% 10%, rgba(121, 199, 255, 0.16), transparent 14%);
+}
+
+.home-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 120px 120px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 92%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--coral);
+}
+
+.section-kicker::before {
+  content: "";
+  height: 0.55rem;
+  width: 0.55rem;
+  border-radius: 999px;
+  background: var(--amber);
+}
+
+.review-carousel .swiper {
+  padding: 0.25rem 0 0.5rem;
+}
+
+.review-carousel .swiper-slide {
+  height: auto;
+}
+
+.animate-float-slow {
+  animation: floatSlow 8s ease-in-out infinite;
+}
+
+.reveal-up {
+  animation: revealUp 0.8s ease forwards;
 }
 
 .spinner {
@@ -158,4 +222,27 @@ html,body{
   cursor: pointer;
   font-weight: 600;
   padding: 8px 20px;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

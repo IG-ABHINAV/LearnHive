@@ -1,4 +1,8 @@
-const BASE_URL = process.env.REACT_APP_BASE_URL
+const rawBaseUrl = import.meta.env.VITE_BASE_URL || "/api/v1"
+
+export const BASE_URL = rawBaseUrl.endsWith("/")
+  ? rawBaseUrl.slice(0, -1)
+  : rawBaseUrl
 
 // AUTH ENDPOINTS
 export const endpoints = {

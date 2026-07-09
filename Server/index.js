@@ -15,15 +15,23 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 const PORT = process.env.PORT || 4000;
+const hasBackendEnv = Boolean(process.env.MONGODB_URL);
+const hasCloudinaryEnv = Boolean(
+	process.env.CLOUD_NAME && process.env.API_KEY && process.env.API_SECRET
+);
 
 //database connect
-database.connectDB();
+if (hasBackendEnv) {
+	database.connectDB();
+} else {
+	console.warn("Backend environment variables are missing. API routes will return 503 until configured.");
+}
 //middlewares
 app.use(express.json());
 app.use(cookieParser());
 app.use(
 	cors({
-		origin: "*",
+		origin: true,
 		credentials: true,
 	})
 )
@@ -38,7 +46,21 @@ app.use(
 	})
 )
 //cloudinary connection
-cloudinaryConnect();
+if (hasCloudinaryEnv) {
+	cloudinaryConnect();
+}
+
+app.use((req, res, next) => {
+	if (!hasBackendEnv && req.path.startsWith("/api/v1")) {
+		return res.status(503).json({
+			success: false,
+			message:
+				"Backend environment variables are not configured. Add the Server env vars in Vercel and redeploy.",
+		});
+	}
+
+	next();
+});
 
 //routes
 app.use("/api/v1/auth", userRoutes);
@@ -56,7 +78,11 @@ app.get("/", (req, res) => {
 	});
 });
 
-app.listen(PORT, () => {
-	console.log(`App is running at ${PORT}`)
-})
+if (require.main === module) {
+	app.listen(PORT, () => {
+		console.log(`App is running at ${PORT}`)
+	})
+}
+
+module.exports = app;
 

@@ -12,6 +12,14 @@ const {
 const crypto = require("crypto");
 const CourseProgress = require("../models/CourseProgress");
 exports.capturePayment = async (req, res) => {
+  if (!instance) {
+    return res.status(503).json({
+      success: false,
+      message:
+        "Payment environment variables are not configured. Add Razorpay env vars and redeploy.",
+    });
+  }
+
   const { courses } = req.body;
   const userId = req.user.id;
 
@@ -75,6 +83,14 @@ exports.capturePayment = async (req, res) => {
 };
 
 exports.verifyPayment = async (req, res) => {
+  if (!process.env.RAZORPAY_SECRET) {
+    return res.status(503).json({
+      success: false,
+      message:
+        "Payment environment variables are not configured. Add Razorpay env vars and redeploy.",
+    });
+  }
+
   console.log("request in verifyPayment is", req);
   const razorpay_order_id = req.body?.razorpay_order_id;
   const razorpay_payment_id = req.body?.razorpay_payment_id;
