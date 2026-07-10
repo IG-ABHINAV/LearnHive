@@ -1,29 +1,31 @@
 export default function IconBtn({
-    text,
-    onclick,
-    children,
-    disabled,
-    outline = false,
-    customClasses,
-    type,
-  }) {
-    return (
-      <button
-        disabled={disabled}
-        onClick={onclick}
-        className={`flex items-center ${
-          outline ? "border border-yellow-50 bg-transparent" : "bg-yellow-50"
-        } cursor-pointer gap-x-2 rounded-md py-2 px-5 font-semibold text-richblack-900 ${customClasses}`}
-        type={type}
-      >
-        {children ? (
-          <>
-            <span className={`${outline && "text-yellow-50"}`}>{text}</span>
-            {children}
-          </>
-        ) : (
-          text
-        )}
-      </button>
-    )
-  }
+  text,
+  onclick,
+  children,
+  disabled,
+  outline = false,
+  customClasses,
+  type,
+}) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={onclick}
+      className={`btn ${
+        outline
+          ? "border border-line bg-surface text-ink hover:bg-surface-warm"
+          : "bg-brand-500 text-white shadow-brand hover:bg-brand-600"
+      } ${customClasses}`}
+      type={type}
+    >
+      {children ? (
+        <>
+          <span className={`${outline && "text-brand-600"}`}>{text}</span>
+          {children}
+        </>
+      ) : (
+        text
+      )}
+    </button>
+  );
+}

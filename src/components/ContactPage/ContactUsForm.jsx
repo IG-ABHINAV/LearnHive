@@ -43,12 +43,12 @@ const ContactUsForm = () => {
 
 
   return (
-    <form className='flex flex-col gap-7' onSubmit={handleSubmit(submitContactForm)}>
+    <form className='flex flex-col gap-5' onSubmit={handleSubmit(submitContactForm)}>
 
             <div className='flex flex-col gap-5 lg:flex-row'>
                 {/* firstName */}
                 <div className='flex flex-col gap-2 lg:w-[48%]'>
-                    <label className='text-sm' htmlFor='firstname'>First Name</label>
+                    <label className='text-sm font-semibold text-ink' htmlFor='firstname'>First Name</label>
                     <input  
                         type='text'
                         name='firstname'
@@ -68,7 +68,7 @@ const ContactUsForm = () => {
 
                 {/* lastName */}
                 <div className='flex flex-col gap-2 lg:w-[48%]'>
-                    <label className='text-sm' htmlFor='lastname'>Last Name</label>
+                    <label className='text-sm font-semibold text-ink' htmlFor='lastname'>Last Name</label>
                     <input  
                         type='text'
                         name='lastname'
@@ -85,7 +85,7 @@ const ContactUsForm = () => {
 
             {/* email */}
             <div className='flex flex-col gap-2'>
-                <label className=' text-sm' htmlFor='email'>Email Address</label>
+                <label className='text-sm font-semibold text-ink' htmlFor='email'>Email Address</label>
                 <input 
                     type='email'
                     name='email'
@@ -106,7 +106,7 @@ const ContactUsForm = () => {
             {/* phoneNo */}
             <div className='flex flex-col gap-2'>
 
-                <label className='text-sm' htmlFor='phonenumber'>Phone Number</label>
+                <label className='text-sm font-semibold text-ink' htmlFor='phonenumber'>Phone Number</label>
 
                 <div className='flex gap-5'>
                     {/* dropdown */}
@@ -157,7 +157,7 @@ const ContactUsForm = () => {
 
             {/* message */}
             <div className='flex flex-col gap-2'>
-                <label className='text-sm' htmlFor='message'>Message</label>
+                <label className='text-sm font-semibold text-ink' htmlFor='message'>Message</label>
                 <textarea 
                     name='message'
                     id='message'
@@ -177,8 +177,7 @@ const ContactUsForm = () => {
             </div>
                 
             <button type='submit'
-            className='rounded-md bg-yellow-50 px-6 py-3 text-center text-[13px] font-bold text-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.18)] 
-         transition-all duration-200 hover:scale-95 hover:shadow-none  disabled:bg-richblack-500 sm:text-[16px] '>
+            className='btn-primary mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60'>
                     Send Message
             </button>
     </form>

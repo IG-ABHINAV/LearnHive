@@ -19,7 +19,13 @@ root.render(
     <Provider store={store}>
       <BrowserRouter>
         <App />
-        <Toaster />
+        <Toaster
+          position="top-right"
+          containerStyle={{ top: 88, right: 24 }}
+          toastOptions={{
+            style: { margin: 0 },
+          }}
+        />
       </BrowserRouter>
     </Provider>
   </React.StrictMode>

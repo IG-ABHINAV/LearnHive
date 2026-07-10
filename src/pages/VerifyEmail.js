@@ -37,17 +37,18 @@ const VerifyEmail = () => {
     }
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] grid place-items-center">
+    <div className="auth-utility-page grid min-h-[calc(100vh-4.5rem)] place-items-center px-4 py-10">
       {loading ? (
         <div>
           <div className="spinner"></div>
         </div>
       ) : (
-        <div className="max-w-[500px] p-4 lg:p-8">
-          <h1 className="text-richblack-5 font-semibold text-[1.875rem] leading-[2.375rem]">
+        <div className="w-full max-w-[500px] rounded-[28px] border border-line bg-surface p-7 shadow-card lg:p-9">
+          <p className="section-kicker">Secure your account</p>
+          <h1 className="mt-3 text-3xl font-semibold leading-tight text-ink">
             Verify Email
           </h1>
-          <p className="text-[1.125rem] leading-[1.625rem] my-4 text-richblack-100">
+          <p className="my-4 leading-7 text-ink-soft">
             A verification code has been sent to you. Enter the code below
           </p>
           <form onSubmit={handleVerifyAndSignup}>
@@ -62,7 +63,7 @@ const VerifyEmail = () => {
                   style={{
                     boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
                   }}
-                  className="w-[48px] lg:w-[60px] border-0 bg-richblack-800 rounded-[0.5rem] text-richblack-5 aspect-square text-center focus:border-0 focus:outline-2 focus:outline-yellow-50"
+                  className="aspect-square w-[48px] rounded-xl border border-line bg-surface-warm text-center text-lg font-semibold text-ink outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100 lg:w-[60px]"
                 />
               )}
               containerStyle={{
@@ -72,19 +73,19 @@ const VerifyEmail = () => {
             />
             <button
               type="submit"
-              className="w-full bg-yellow-50 py-[12px] px-[12px] rounded-[8px] mt-6 font-medium text-richblack-900"
+              className="btn-primary mt-6 w-full"
             >
               Verify Email
             </button>
           </form>
           <div className="mt-6 flex items-center justify-between">
             <Link to="/signup">
-              <p className="text-richblack-5 flex items-center gap-x-2">
+              <p className="flex items-center gap-x-2 font-semibold text-ink-soft hover:text-brand-600">
                 <BiArrowBack /> Back To Signup
               </p>
             </Link>
             <button
-              className="flex items-center text-blue-100 gap-x-2"
+              className="flex items-center gap-x-2 font-semibold text-grape-500"
               onClick={() => dispatch(sendOtp(signupData.email))}
             >
               <RxCountdownTimer />

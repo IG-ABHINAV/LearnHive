@@ -13,34 +13,37 @@ import ReviewSlider from "../components/common/ReviewSlider";
 
 const About = () => {
   return (
-    <div className="">
+    <div className="legacy-ui">
       {/* section 1 */}
-      <section className="bg-richblack-700">
-        <div className="relative mx-auto flex w-11/12 max-w-maxContent flex-col justify-between gap-10 text-center text-white">
-          <header className="mx-auto py-20 text-4xl font-semibold lg:w-[70%]">
-            Driving Innovation in Online Education for a
-            <HighlightText text={"Brighter Future"} />
-            <p className="mx-auto mt-3 text-center text-base font-medium text-richblack-300 lg:w-[95%]">
-              LearnHive is at the forefront of driving innovation in online
-              education. We're passionate about creating a brighter future by
-              offering cutting-edge courses, leveraging emerging technologies,
-              and nurturing a vibrant learning community.
+      <section className="relative overflow-hidden bg-[#0f1d2c] py-16 sm:py-24">
+        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" />
+        <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-grape-500/20 blur-3xl" />
+        <div className="relative mx-auto w-11/12 max-w-maxContent text-center text-white">
+          <header className="mx-auto max-w-4xl">
+            <p className="section-kicker !text-[#ffb347]">Why LearnHive exists</p>
+            <h1 className="mt-5 text-4xl font-semibold leading-tight !text-white sm:text-5xl lg:text-6xl">
+              Better learning starts with a
+              <span className="block bg-gradient-to-r from-[#ffb347] via-[#ff7a59] to-[#79c7ff] bg-clip-text text-transparent"> brighter future.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#d7dfeb] sm:text-lg">
+              LearnHive turns curiosity into visible progress with practical pathways, human feedback, and a community that keeps learners moving.
             </p>
           </header>
-          <div className="sm:h-[70px] lg:h-[150px]"></div>
-          <div className="absolute bottom-0 left-[50%] grid w-[100%] translate-x-[-50%] translate-y-[30%] grid-cols-3 gap-3 lg:gap-5">
-            <img src={BannerImage1} />
-            <img src={BannerImage2} />
-            <img src={BannerImage3} />
+          <div className="mt-12 grid gap-4 sm:grid-cols-3 sm:gap-6">
+            {[BannerImage1, BannerImage2, BannerImage3].map((image, index) => (
+              <div key={image} className={`overflow-hidden rounded-[28px] border border-white/10 shadow-lift ${index === 1 ? "sm:translate-y-8" : ""}`}>
+                <img src={image} alt="Learner at work" className="h-56 w-full object-cover sm:h-72" />
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* section 2 */}
 
-      <section className="border-b border-richblack-700">
+      <section className="border-b border-line bg-surface-warm">
         <div className="mx-auto flex w-11/12 max-w-maxContent flex-col justify-between gap-10 text-richblack-500">
-          <div className="h-[100px] "></div>
+          <div className="h-[52px] sm:h-[80px]"></div>
           <Quote />
         </div>
       </section>
@@ -128,13 +131,13 @@ const About = () => {
         <ContactFormSection />
       </section>
 
-      <div className="relative mx-auto my-20 flex w-11/12 max-w-maxContent flex-col items-center justify-between gap-8 bg-richblack-900 text-white">
+      <section className="mx-auto my-20 w-11/12 max-w-maxContent overflow-hidden rounded-[32px] bg-[#0f1d2c] p-6 text-white shadow-lift sm:p-10">
         {/* Reviws from Other Learner */}
-        <h1 className="text-center text-4xl font-semibold mt-8">
+        <h2 className="mb-8 text-center text-3xl font-semibold sm:text-4xl">
           Reviews from other learners
-        </h1>
+        </h2>
         <ReviewSlider />
-      </div>
+      </section>
       <Footer />
     </div>
   );

@@ -18,15 +18,15 @@ const SidebarLink = ({link, iconName}) => {
     to={link.path}
     // TODO: Reason behind this
     onClick={() => dispatch(resetCourseState())} 
-    className={`relative px-8 py-2 text-sm font-medium ${
+    className={`relative mx-3 rounded-xl px-5 py-3 text-sm font-semibold ${
       matchRoute(link.path)
-        ? "bg-yellow-800 text-yellow-50"
-        : "bg-opacity-0 text-richblack-300"
+        ? "bg-brand-50 text-brand-700"
+        : "text-ink-soft hover:bg-surface-warm hover:text-ink"
     } transition-all duration-200`}
   > 
     {/* Yellow bar */}
     <span
-      className={`absolute left-0 top-0 h-full w-[0.15rem] bg-yellow-50 ${
+      className={`absolute left-0 top-2 h-[calc(100%-1rem)] w-1 rounded-full bg-brand-500 ${
         matchRoute(link.path) ? "opacity-100" : "opacity-0"
       }`}
     ></span>

@@ -1,16 +1,38 @@
-.form-style{
-    --tw-bg-opacity: 1;
-    --tw-text-opacity: 1;
-    --tw-shadow: 0 1px 0 0;
-    --tw-shadow-colored: 0 1px 0 0 var(--tw-shadow-color);
-    --tw-shadow-color: hsla(0,0%,100%,.5);
-    --tw-shadow: var(--tw-shadow-colored);
-    background-color: rgb(44 51 63/var(--tw-bg-opacity));
-    border-radius: 0.5rem;
-    box-shadow: 0 0 #0000,0 0 #0000,var(--tw-shadow);
-    box-shadow: var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow);
-    color: rgb(241 242 255/var(--tw-text-opacity));
-    font-size: 16px;
-    line-height: 24px;
-    padding: 0.75rem;
+.form-style {
+  width: 100%;
+  border: 1px solid #ece2d3;
+  border-radius: 1rem;
+  background: #fff8f1;
+  color: #23201c;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  padding: 0.75rem 0.9rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.form-style::placeholder { color: #8c8073; }
+.form-style:focus { border-color: #ff8270; background: #fff; box-shadow: 0 0 0 4px rgba(251, 106, 86, 0.14); outline: none; }
+
+/* Native select popups need their own explicit palette on Windows browsers. */
+select.form-style,
+input.form-style,
+textarea.form-style {
+  background: #fff8f1 !important;
+  color: #23201c !important;
+}
+
+select.form-style {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+select.form-style option {
+  background: #fff8f1;
+  color: #23201c;
+  font-weight: 500;
+}
+
+select.form-style option:checked {
+  background: #fb6a56;
+  color: #fff;
 }

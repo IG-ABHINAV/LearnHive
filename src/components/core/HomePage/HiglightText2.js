@@ -1,14 +1,11 @@
-import React from 'react'
+import React from "react";
 
-const HiglightText2 = ({text}) => {
+const HiglightText2 = ({ text }) => {
   return (
-    <span className='bg-gradient-to-b from-[#FF512F] to-[#F09819] 
-    text-transparent bg-clip-text font-bold'>
-        {" "}
-        {text}
-        
+    <span className="bg-gradient-to-r from-mint-500 via-grape-400 to-brand-500 bg-clip-text text-transparent">
+      {text}
     </span>
-  )
-}
+  );
+};
 
-export default HiglightText2
+export default HiglightText2;

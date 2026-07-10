@@ -111,7 +111,7 @@ const CourseDetails = () => {
         createdAt,
     } = courseData.data?.courseDetails;
   return (
-    <>
+    <div className="legacy-ui">
         {/* Details and Course Buy Card */}
         <div className='relative w-full bg-richblack-800'>
             <div className='mx-auto box-content px-4 lg:w-[1260px] 2xl:relative '>
@@ -264,7 +264,7 @@ const CourseDetails = () => {
         
         <Footer/>
         {confirmationModal && <ConfirmationModal modalData={confirmationModal}/>}
-    </>
+    </div>
   )
 }
 

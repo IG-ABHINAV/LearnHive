@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import Logo from "../../assets/Logo/Logo-Full-Light.png";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 
 const navColumns = [
@@ -37,7 +36,10 @@ const Footer = () => {
       <div className="mx-auto flex w-11/12 max-w-maxContent flex-col gap-10 py-16">
         <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr_0.8fr]">
           <div className="space-y-5 rounded-[30px] border border-white/10 bg-[#102030] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.25)]">
-            <img src={Logo} alt="LearnHive" className="w-[160px]" />
+            <Link to="/" className="flex items-center gap-2.5" aria-label="LearnHive home">
+              <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-white font-display text-xl font-bold text-[#07121c]">L</span>
+              <span className="font-display text-2xl font-bold tracking-tight text-white">Learn<span className="text-[#ffb347]">Hive</span></span>
+            </Link>
             <p className="max-w-md text-sm leading-7 text-richblack-100">
               LearnHive is built for learners who want structure, feedback, and
               momentum without the noise of generic course marketplaces.

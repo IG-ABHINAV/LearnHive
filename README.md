@@ -2,6 +2,24 @@
 
 LearnHive is a versatile and intuitive ed-tech platform that enables users to create, consume, and rate educational content. It provides a seamless and interactive learning experience for students while offering a platform for instructors to showcase their expertise and connect with learners worldwide. The platform is built using the MERN stack, which includes ReactJS, NodeJS, MongoDB, and ExpressJS.
 
+## Quality checks
+
+Run the same frontend validation used by GitHub Actions with:
+
+```bash
+npm run ci
+```
+
+The repository includes commit and push hooks in `.githooks`. Enable them once
+per local clone with:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+GitHub Actions runs the frontend production build and backend syntax check for
+every pull request and every push to `main` or `master`.
+
 ## Table of Contents
 
 - [LearnHive Ed-Tech Platform](#learnhive-ed-tech-platform)

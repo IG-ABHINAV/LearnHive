@@ -3,12 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-richblack-900 font-sans text-richblack-5 antialiased;
+    @apply bg-canvas font-sans text-ink antialiased;
   }
 
   h1,
@@ -17,10 +21,161 @@
   h4,
   h5,
   h6 {
-    @apply font-display;
+    @apply font-display tracking-tight text-ink;
+  }
+
+  ::selection {
+    background-color: rgba(251, 106, 86, 0.18);
+    color: #23201c;
   }
 
   * {
-    scrollbar-color: #ffb347 #0d1a26;
+    scrollbar-width: thin;
+    scrollbar-color: #ddcfb9 #f3ebdd;
   }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #ddcfb9;
+    border-radius: 999px;
+    border: 2px solid #f3ebdd;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #cbb99c;
+  }
+}
+
+@layer components {
+  /* ---------- Layout helpers ---------- */
+  .mx-auto-content {
+    @apply mx-auto w-11/12 max-w-maxContent;
+  }
+
+  .section {
+    @apply py-16 md:py-20;
+  }
+
+  /* ---------- Cards ---------- */
+  .card {
+    @apply rounded-3xl border border-line bg-surface p-6 shadow-card;
+  }
+
+  .card-warm {
+    @apply rounded-3xl border border-line bg-surface-warm p-6 shadow-soft;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:shadow-ring;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-500 text-white shadow-brand hover:bg-brand-600 hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  .btn-grape {
+    @apply btn bg-grape-500 text-white shadow-grape hover:bg-grape-600 hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  .btn-ghost {
+    @apply btn border border-line bg-surface text-ink hover:border-ink/15 hover:bg-surface-warm hover:-translate-y-0.5;
+  }
+
+  .btn-soft {
+    @apply btn bg-brand-50 text-brand-700 hover:bg-brand-100;
+  }
+
+  .btn-dark {
+    @apply btn bg-ink text-white hover:bg-ink-soft hover:-translate-y-0.5;
+  }
+
+  /* ---------- Form controls ---------- */
+  .lable-style {
+    @apply mb-2 block text-[0.875rem] font-medium leading-[1.375rem] text-ink-soft;
+  }
+
+  .form-style {
+    @apply w-full rounded-2xl border border-line bg-surface px-[14px] py-[12px] text-[1rem] leading-[1.5rem] text-ink shadow-soft transition-all duration-200 placeholder:text-ink-faint focus:border-brand-400 focus:bg-surface-warm focus:outline-none focus:ring-4 focus:ring-brand-100;
+  }
+
+  /* ---------- Typography helpers ---------- */
+  .section-kicker {
+    @apply inline-flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-[0.22em] text-brand-600;
+  }
+
+  .section-kicker::before {
+    content: "";
+    @apply h-1.5 w-1.5 rounded-full bg-brand-500;
+  }
+
+  .section_heading {
+    @apply font-display text-3xl font-semibold leading-tight text-ink md:text-4xl;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-ink-soft;
+  }
+
+  /* ---------- Misc legacy classes kept for migrated/not-yet-migrated screens ---------- */
+  .yellowButton {
+    @apply btn bg-brand-500 text-white shadow-brand hover:bg-brand-600;
+  }
+
+  .blackButton {
+    @apply btn bg-ink text-white hover:bg-ink-soft;
+  }
+}
+
+/* ---------- Spinner (kept from original, retinted) ---------- */
+.spinner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 9px solid #f1e6d8;
+  border-top-color: #fb6a56;
+  animation: spinner-spin 0.8s infinite linear;
+}
+
+@keyframes spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.review-carousel .swiper {
+  padding: 0.5rem 0 1rem;
+}
+
+.review-carousel .swiper-slide {
+  height: auto;
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-up {
+  animation: revealUp 0.8s ease forwards;
 }

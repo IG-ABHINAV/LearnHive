@@ -9,10 +9,10 @@
     "bcryptjs": "^3.0.3",
     "chart.js": "^4.3.3",
     "cloudinary": "^2.9.0",
-    "cookie-parser": "^1.4.6",
     "concurrently": "^8.2.0",
-    "cors": "^2.8.5",
+    "cookie-parser": "^1.4.6",
     "copy-to-clipboard": "^3.3.3",
+    "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "express-fileupload": "^1.4.0",
@@ -49,6 +49,8 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
+    "check": "npm run build",
+    "ci": "npm run check",
     "preview": "vite preview",
     "server": "npm --prefix Server run dev",
     "dev": "concurrently -n \"client,server\" -c \"bgBlue,bgYellow\" \"vite\" \"npm --prefix Server run dev\""
@@ -73,6 +75,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.1",
+    "autoprefixer": "^10.5.2",
+    "postcss": "^8.5.16",
     "tailwindcss": "^3.4.17",
     "vite": "^7.0.6"
   }

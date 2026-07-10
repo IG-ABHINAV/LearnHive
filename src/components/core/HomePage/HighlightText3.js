@@ -1,14 +1,11 @@
-import React from 'react'
+import React from "react";
 
-const HighlightText3 = ({text}) => {
+const HighlightText3 = ({ text }) => {
   return (
-    <span className='bg-gradient-to-b from-[#E65C00] to-[#F9D423] 
-    text-transparent bg-clip-text font-bold'>
-        {" "}
-        {text}
-        
+    <span className="bg-gradient-to-r from-grape-500 via-brand-400 to-amber-400 bg-clip-text text-transparent">
+      {text}
     </span>
-  )
-}
+  );
+};
 
-export default HighlightText3
+export default HighlightText3;

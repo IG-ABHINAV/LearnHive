@@ -1,92 +1,35 @@
 import React from "react";
-import HighlightText from "../HomePage/HighlightText";
+import { FiAward, FiBriefcase, FiCheckCircle, FiCompass, FiUsers } from "react-icons/fi";
 import CTAButton from "../../core/HomePage/Button";
 
-const LearningGridArray = [
-  {
-    order: -1,
-    heading: "World-Class Learning for",
-    highlightText: "Anyone, Anywhere",
-    description:
-      "LearnHive partners with more than 275+ leading universities and companies to bring flexible, affordable, job-relevant online learning to individuals and organizations worldwide.",
-    BtnText: "Learn More",
-    BtnLink: "/",
-  },
-  {
-    order: 1,
-    heading: "Curriculum Based on Industry Needs",
-    description:
-      "Every track is built with hiring signals in mind, so learners spend more time practicing what teams actually use.",
-  },
-  {
-    order: 2,
-    heading: "Our Learning Methods",
-    description:
-      "LearnHive partners with more than 275+ leading universities and companies to bring",
-  },
-  {
-    order: 3,
-    heading: "Certification",
-    description:
-      "LearnHive partners with more than 275+ leading universities and companies to bring",
-  },
-  {
-    order: 4,
-    heading: `Rating "Auto-grading"`,
-    description:
-      "LearnHive partners with more than 275+ leading universities and companies to bring",
-  },
-  {
-    order: 5,
-    heading: "Ready to Work",
-    description:
-      "LearnHive partners with more than 275+ leading universities and companies to bring",
-  },
+const benefits = [
+  { title: "Built for real roles", copy: "Practical curriculum shaped around the skills teams use every day.", icon: FiBriefcase, tone: "bg-brand-50" },
+  { title: "Human learning loops", copy: "Clear milestones, active practice, and feedback you can use immediately.", icon: FiUsers, tone: "bg-mint-100" },
+  { title: "Proof, not just progress", copy: "Turn completed work into portfolio pieces and shareable evidence.", icon: FiAward, tone: "bg-amber-100" },
+  { title: "Clarity at every step", copy: "Know what to learn next and why it matters to your direction.", icon: FiCompass, tone: "bg-grape-100" },
+  { title: "Ready when you are", copy: "Flexible pathways help you build confidence at a sustainable pace.", icon: FiCheckCircle, tone: "bg-surface-warm" },
 ];
 
-const LearningGrid = () => {
-  return (
-    <div className="grid mx-auto w-[350px] xl:w-fit grid-cols-1 xl:grid-cols-4 mb-12">
-      {LearningGridArray.map((card, index) => {
-        return (
-          <div
-            key={index}
-            className={`${index === 0 && "lg:col-span-2 lg:h-[280px] p-5"}
-                ${
-                  card.order % 2 === 1
-                    ? "bg-richblack-700 lg:h-[280px] p-5"
-                    : "bg-richblack-800 lg:h-[280px] p-5"
-                }
-                ${card.order === 3 && "lg:col-start-2"}
-                ${card.order < 0 && "bg-transparent"}
-                `}
-          >
-            {card.order < 0 ? (
-              <div className="lg:w-[90%] flex flex-col pb-5 gap-3">
-                <div className="text-4xl font-semibold">
-                  {card.heading}
-                  <HighlightText text={card.highlightText} />
-                </div>
-                <p className="font-medium">{card.description}</p>
-                <div className="w-fit mt-4">
-                  <CTAButton active={true} linkto={card.BtnLink}>
-                    {card.BtnText}
-                  </CTAButton>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-8 p-7">
-                <h1 className="text-richblack-5 text-lg">{card.heading}</h1>
-                <p className="text-richblack-300 font-medium">
-                  {card.description}
-                </p>
-              </div>
-            )}
-          </div>
-        );
-      })}
+const LearningGrid = () => (
+  <section className="rounded-[36px] border border-line bg-surface p-6 shadow-card sm:p-10">
+    <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+      <div>
+        <p className="section-kicker">What makes it work</p>
+        <h2 className="mt-4 text-4xl font-semibold leading-tight text-ink">Learning that meets you where you are—and takes you somewhere useful.</h2>
+        <p className="mt-5 max-w-xl leading-7 text-ink-soft">LearnHive combines focused instruction, meaningful practice, and feedback designed around a real next step.</p>
+        <div className="mt-7"><CTAButton active linkto="/signup">Explore pathways</CTAButton></div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {benefits.map(({ title, copy, icon: Icon, tone }, index) => (
+          <article key={title} className={`${tone} rounded-[24px] border border-ink/10 p-5 ${index === 4 ? "sm:col-span-2" : ""}`}>
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-ink/10 bg-white/70 text-lg text-ink"><Icon /></span>
+            <h3 className="mt-5 text-lg font-semibold text-ink">{title}</h3>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{copy}</p>
+          </article>
+        ))}
+      </div>
     </div>
-  );
-};
+  </section>
+);
 
 export default LearningGrid;

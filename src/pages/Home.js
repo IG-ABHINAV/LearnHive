@@ -17,6 +17,7 @@ import InstructorImage from "../assets/Images/Instructor.png";
 import CTAButton from "../components/core/HomePage/Button";
 import Footer from "../components/common/Footer";
 import ReviewSlider from "../components/common/ReviewSlider";
+import HorizontalLearningRail from "../components/core/HomePage/HorizontalLearningRail";
 
 const metrics = [
   { value: "12k+", label: "learners in guided cohorts" },
@@ -232,6 +233,8 @@ const Home = () => {
           </div>
         </div>
       </section>
+
+      <HorizontalLearningRail />
 
       <section className="mx-auto w-11/12 max-w-maxContent py-8">
         <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">

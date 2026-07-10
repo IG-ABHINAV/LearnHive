@@ -1,40 +1,37 @@
-name: CI
+name: Quality gate
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  frontend:
+    name: Frontend build
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 22
           cache: npm
+      - run: npm ci
+      - run: npm run ci
 
-      - name: Install client dependencies
-        run: npm ci
-
-      - name: Build client
-        run: npm run build
-
-      - name: Install server dependencies
-        run: npm --prefix Server ci
-
-      - name: Syntax check server
-        run: |
-          for file in $(find Server -maxdepth 2 -name '*.js' -not -path 'Server/node_modules/*'); do
-            node --check "$file"
-          done
+  backend:
+    name: Backend syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Server/package-lock.json
+      - run: npm ci
+        working-directory: Server
+      - run: npm run check
+        working-directory: Server

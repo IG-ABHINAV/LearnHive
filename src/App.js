@@ -37,6 +37,7 @@ function App() {
   const { user } = useSelector((state) => state.profile)
 
   useEffect(() => {
+    const toastId = "demo-api-notice";
     toast.custom(
       (t) => (
         <div
@@ -63,13 +64,16 @@ function App() {
         </div>
       ),
       {
+        id: toastId,
         duration: 4000,
       }
     );
+
+    return () => toast.dismiss(toastId);
   }, []);
 
   return (
-    <div className="w-screen min-h-screen bg-richblack-900 flex flex-col font-inter" >
+    <div className="min-h-screen w-full bg-canvas text-ink flex flex-col font-inter" >
       <Navbar/>
       <Suspense
         fallback={

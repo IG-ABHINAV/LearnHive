@@ -1,0 +1,4 @@
+#!/bin/sh
+
+echo "Running LearnHive CI validation before push..."
+npm run ci

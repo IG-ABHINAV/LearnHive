@@ -16,25 +16,25 @@ const Course_Card = ({course, Height}) => {
 
     
   return (
-    <div>
-        <Link to={`/courses/${course._id}`}>
-            <div>
-                <div className="rounded-lg">
+    <div className="group h-full">
+        <Link to={course?.isDemo ? "/signup" : `/courses/${course._id}`}>
+            <div className="h-full overflow-hidden rounded-[24px] border border-line bg-surface shadow-soft transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lift">
+                <div className="overflow-hidden rounded-t-[24px] bg-surface-warm">
                     <img 
                         src={course?.thumbnail}
                         alt='course ka thumbnail'
-                        className={`${Height} w-full rounded-xl object-cover `}
+                        className={`${Height} w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]`}
                     />
                 </div>
-                <div className="flex flex-col gap-2 px-1 py-3">
-                    <p className="text-xl text-richblack-5">{course?.courseName}</p>
-                    <p className="text-sm text-richblack-50">{course?.instructor?.firstName} {course?.instructor?.lastName} </p>
+                <div className="flex flex-col gap-2 p-5">
+                    <p className="text-xl font-semibold text-ink">{course?.courseName}</p>
+                    <p className="text-sm text-ink-muted">{course?.instructor?.firstName} {course?.instructor?.lastName} </p>
                     <div className="flex items-center gap-2">
-                        <span className="text-yellow-5">{avgReviewCount || 0}</span>
+                        <span className="font-semibold text-brand-600">{avgReviewCount || 0}</span>
                         <RatingStars Review_Count={avgReviewCount} />
-                        <span className="text-richblack-400">{course?.ratingAndReviews?.length} Ratings</span>
+                        <span className="text-ink-muted">{course?.ratingAndReviews?.length} Ratings</span>
                     </div>
-                    <p className="text-xl text-richblack-5">{course?.price}</p>
+                    <p className="mt-2 text-xl font-bold text-ink">₹ {course?.price}</p>
                 </div>
             </div>
         </Link>
