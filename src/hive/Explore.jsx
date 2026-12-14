@@ -5,6 +5,7 @@ import {readGraphicsPreference,initialGraphics} from './graphicsPolicy.mjs'
 import {aimedStudy} from './printStudies.mjs'
 import './hive-explore.css'
 import CampusJournal from './CampusJournal.mjs'
+import PracticeRoom from './PracticeRoom.jsx'
 
 function Illustration({art}){
   if(!art.count)return <img className="explore-art" src={art.src} alt={art.title}/>
@@ -265,6 +266,7 @@ export default function Explore(){
       <p>{cells.filter(s=>state.seen.has(s.id)).length} of {cells.length} wings visited</p>
       <p>{found.length} of 4 field notes found</p>
       <div className="explore-destinations">{cells.map(s=><button className="explore-dest" key={s.id} onClick={()=>enter(s.id)}>{s.title}</button>)}</div>
+      <button className="explore-notelink" onClick={()=>{setMap(false);setEntry('practice')}}>Projection lab · sample lessons</button>
       <button className="explore-notelink" onClick={()=>openJournal('dial')}>Sun Court sundial</button>
       <button className="explore-notelink" onClick={()=>openJournal('desk')}>Course previews at the desk</button>
       <button className="explore-notelink" onClick={()=>openJournal('passport')}>Campus passport</button>
@@ -290,13 +292,17 @@ export default function Explore(){
         <button className="explore-pill" onClick={()=>document.querySelector('.explore-help:not(.explore-note)').showModal()}>Controls</button>
       </div>
     </div>
-    <dialog className={'explore-help explore-note'+(isLens?' explore-book':journal?' cj-dialog':'')} aria-label={journal?'Campus journal':artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
+    <dialog className={'explore-help explore-note'+(isLens?' explore-book':journal?' cj-dialog':entry==='practice'?' lhp-dialog':'')} aria-label={entry==='practice'?'Projection lab':journal?'Campus journal':artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
       onKeyDown={e=>{if(e.code==='KeyE'&&!e.repeat&&entry==='classroom'&&angle===5){e.preventDefault();visit('/catalog')}}}>
       {journal&&<>
         <form method="dialog"><button className="explore-pill">Back to campus</button></form>
         <CampusJournal start={entry} visit={visit} focusWing={focusWing}/>
       </>}
-      {!journal&&(artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
+      {entry==='practice'&&<>
+        <form className="lhp-close" method="dialog"><button className="explore-pill">Back to campus</button></form>
+        <PracticeRoom/>
+      </>}
+      {!journal&&entry!=='practice'&&(artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
        entry&&<><span>FIELD NOTE · {found.length} / 4</span><h2>{discoveries[entry].title}</h2><p>{discoveries[entry].note}</p></>)}
       {entry==='garden'&&<button className="explore-pill" onClick={()=>openJournal('dial')}>Turn the sundial</button>}
       {entry==='library'&&<button className="explore-pill" onClick={()=>openJournal('desk')}>Course previews</button>}
@@ -307,7 +313,8 @@ export default function Explore(){
         {['Projector','Lens','Screen'].map((label,i)=><button className="explore-pill" aria-pressed={angle===3+i} onClick={()=>changeAngle(3+i)} key={label}>{label}</button>)}
       </div>}
       {entry==='classroom'&&angle===5&&<button className="explore-visit explore-catalog" onClick={()=>visit('/catalog')}><kbd className="explore-desktop-key" aria-hidden="true">E</kbd> Browse courses</button>}
-      {!journal&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
+      {entry==='classroom'&&<button className="explore-pill" onClick={()=>{g.focus=null;g.wake();setEntry('practice')}}>Projection lab</button>}
+      {!journal&&entry!=='practice'&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
     </dialog>
     <dialog className="explore-help" onClose={()=>view.current?.focus()}>
       <span>FIELD GUIDE</span><h2>Walk the Hive</h2>

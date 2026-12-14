@@ -1,0 +1,23 @@
+.trail-fold,.trail-book {margin:.8rem 0;padding:.55rem 0;border-top:1px solid #ab825b85;overflow-wrap:anywhere}
+.trail-fold>button,.trail-book>button {width:100%;text-align:left}
+.trail-fold>button::before,.trail-book>button::before {content:"＋";margin-right:.45em}
+.trail-fold>button[aria-expanded=true]::before,.trail-book>button[aria-expanded=true]::before {content:"−"}
+.trail-fold button:focus-visible,.trail-book :is(button,input,textarea):focus-visible {outline:3px solid currentColor;outline-offset:3px}
+.cj .trail-book :is(input,textarea):focus-visible {outline-color:#ffe4ac}
+.cj .trail-path {list-style:none;padding:0 .1rem;margin:.75rem 0}
+.trail-path li {display:flex;gap:.65rem;align-items:center;padding:.28rem 0}
+.trail-path li button {flex:1;min-width:0;text-align:left}
+.trail-step {display:grid;place-content:center;flex:0 0 2.25rem;height:2.25rem;border:2px solid #d6ac70;border-radius:100%;font:bold .92rem Georgia,serif}
+.trail-shelves {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.trail-shelves article,.trail-wall {border:1px solid #ac865d;border-radius:.6rem;padding:.7rem;background:#291d16}
+.trail-shelves h4,.trail-wall h4 {font:600 1.16rem/1.25 Georgia,serif;color:#ffd28c}
+.trail-shelves dt {color:#bce6cf;font-size:.82rem;margin-top:.7rem;font-weight:700}
+.trail-shelves dd {margin:0 0 .5rem;line-height:1.4}
+.trail-book :is(button,input,textarea) {min-height:44px;font:inherit;border-radius:.4rem;padding:.45rem .7rem;box-sizing:border-box;margin:.2rem .25rem .2rem 0;max-width:100%}
+.trail-book button {cursor:pointer;border:1px solid #b78d65;background:#503628;color:#fff2da}
+.trail-book :is(input,textarea) {display:block;width:100%;border:1px solid #b78d65;color:#241912;background:#fff2da;font-size:1rem}
+.trail-book button:disabled {opacity:.6;cursor:wait}
+.trail-book li {border-top:1px dashed currentColor;padding:.65rem 0}
+.trail-book li p {white-space:pre-wrap}
+@media(max-width:435px){.trail-shelves {grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.trail-step {transition:transform .16s ease-out}.trail-path li:focus-within .trail-step {transform:rotate(-10deg)}}

@@ -75,6 +75,9 @@ exports.createCourse = async (req,res) => {
 
 exports.showAllCourses = async (req,res) => {
     try {
+        if (req.query?.shelves !== undefined) {
+            return await require('../utils/publicShelves')(Course, req.query.shelves, res);
+        }
         // Published courses and legacy records that predate the status field.
         const allCourses = await Course.find(
             { $or: [{ status: "Published" }, { status: { $exists: false } }] },

@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom"
 import { markLectureAsComplete } from "../../../services/operations/courseDetailsAPI"
 import { updateCompletedLectures } from "../../../slices/viewCourseSlice"
 import { lessonsFor } from "./study"
+import { QuietTimer } from "../../../hive/StudyStation.mjs"
+import { Notebook } from "../../../hive/StudyNotebook.mjs"
 
 function Projection({ course, lesson }) {
   const video = useRef(null)
@@ -12,6 +14,7 @@ function Projection({ course, lesson }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
   const token = useSelector((state) => state.auth.token)
+  const userId = useSelector((state) => state.profile.user?._id)
   const completed = useSelector((state) => state.viewCourse.completedLectures.includes(lesson._id))
   const dispatch = useDispatch()
   const store = useStore()
@@ -53,6 +56,7 @@ function Projection({ course, lesson }) {
           {" "}<button className="lh-key lh-alt" onClick={() => { setFailed(false); video.current.load() }}>Retry video</button>
         </p>}
       </div>
+      {token && userId && <Notebook userId={userId} course={course} lesson={lesson} video={video} />}
       {completed && <p role="status">✓ Lesson completed</p>}
       {ended && (
         <div className="lh-actions">
@@ -84,6 +88,7 @@ export default function VideoDetails() {
       <p className="lh-stamp">Lesson {index + 1} of {lessons.length}</p>
       <h1>{lesson.title}</h1>
       <Projection key={lesson._id} course={course} lesson={lesson} />
+      <QuietTimer key={"focus:" + lesson._id} name={lesson.title || "Current lesson"} />
       {lessons.length > 1 && (
         <nav className="lh-actions" aria-label="Lesson navigation">
           {index > 0 && <Link className="lh-key lh-alt" to={lessons[index - 1].path}>← Previous</Link>}

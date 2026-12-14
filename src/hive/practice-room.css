@@ -1,0 +1,36 @@
+.explore-help.lhp-dialog {
+  width:min(35rem,94vw); max-width:94vw;
+  max-height:calc(100dvh - max(1.2rem,env(safe-area-inset-top)) - max(1.2rem,env(safe-area-inset-bottom)));
+  overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box;
+  padding:clamp(.75rem,3vw,1.3rem); background:linear-gradient(154deg,#4d2b1d,#211914);
+  color:#fff0d2; overflow-wrap:anywhere; scroll-padding-block:4rem 1rem;
+}
+.lhp-dialog .lhp-close {position:sticky;top:0;display:flex;justify-content:end;z-index:1;pointer-events:none}
+.lhp-dialog .lhp-close button {pointer-events:auto;background:#512c1b;min-height:46px}
+.lhp {font:400 .95rem/1.48 system-ui,sans-serif}
+.lhp h2,.lhp h3,.lhp h4 {color:#ffe1aa;font:600 1.4rem/1.22 Georgia,serif;margin:.68rem 0 .44rem}
+.lhp h3 {scroll-margin-top:.6rem}
+.lhp h4 {font-size:1.12rem}
+.lhp p,.lhp label {display:block;margin:.56rem 0}
+.lhp .lhp-kicker {font-size:.76rem;font-weight:700;color:#efbf83;letter-spacing:.04em}
+.lhp :is(select,input,button) {box-sizing:border-box;min-height:46px;max-width:100%;font:inherit;cursor:pointer}
+.lhp :is(select,input) {display:block;width:100%;font-size:1rem;margin-top:.25rem;accent-color:#ffcc83}
+.lhp :is(select,button) {padding:.5rem .6rem;background:#583727;color:#fff2d8;border:1px solid #c6945a;border-radius:.48rem;touch-action:manipulation}
+.lhp select,.lhp button[aria-current] {color:#382214;background:#f9d598}
+.lhp button {font-size:.89rem;line-height:1.36;text-align:left}
+.lhp>button {width:100%;display:block;margin:.42rem 0}
+.lhp button:disabled {cursor:default}
+.lhp button:disabled:not([aria-current]) {opacity:.65}
+.lhp :is(button,select,input):focus-visible {outline:3px solid #a9edd5;outline-offset:2px}
+.lhp-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.lhp-tabs button {text-align:center;padding:.35rem .18rem;font-size:.84rem}
+.lhp-line {display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.52rem}
+.lhp-line button {flex:auto;text-align:center}
+.lhp-frame {background:#1f211d;border:1px solid #956944;border-radius:.58rem;padding:.62rem;margin:.6rem 0}
+.lhp-frame svg {display:block;width:100%;height:auto;max-height:10rem}
+.lhp-frame figcaption {margin-top:.4rem;font-weight:700;color:#ffe7b8;text-align:center;font-variant-numeric:tabular-nums}
+.lhp .lhp-frame-line b {display:inline-block;min-width:2.4rem;font-variant-numeric:tabular-nums}
+.lhp ul {padding:0;list-style:none}
+.lhp li {padding-block:.16rem}
+.lhp :is(button,input):active:not(:disabled) {border-color:#fcf5df}
+@media(max-width:355px) {.lhp-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}}

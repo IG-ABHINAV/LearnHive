@@ -1,0 +1,30 @@
+.lh-compass {
+  box-sizing:border-box; display:block; max-width:100%; margin:.85rem 0;
+  border:1px solid #b58554; border-radius:.72rem; padding:.65rem .85rem;
+  background:linear-gradient(120deg,#3d281d,#231f1b); color:#ffe7c0;
+  text-align:left; overflow-wrap:anywhere; font:400 .95rem/1.5 system-ui,sans-serif;
+}
+.lh-compass summary {
+  display:flex; align-items:center; justify-content:space-between; gap:.4rem;
+  color:#ffdd9e; cursor:pointer; min-height:48px; text-decoration:none; font-weight:650;
+}
+.lh-compass summary::after{content:"+";font-size:1.28rem}
+.lh-compass[open] summary::after{content:"−"}
+.lh-compass summary::-webkit-details-marker{display:none}
+.lh-compass p,.lh-compass li,.lh-compass strong,.lh-compass label{color:inherit}
+.lh-compass p,.lh-compass ol,.lh-compass ul{margin:.58rem 0}
+.lh-compass ol,.lh-compass ul{list-style:none;padding:0}
+.lh-compass li{border-inline-start:2px solid #b98a52;padding:.4rem .6rem;margin:.15rem 0}
+.lh-compass .lh-compass-nav {display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.4rem 0}
+.lh-compass .lh-compass-nav [role=timer]{font-size:1.45rem;font-variant-numeric:tabular-nums;color:#ffdb8b}
+.lh-compass .lh-compass-nav select{width:auto}
+.lh-week-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem;align-items:end}
+.lh-compass label{display:block;min-width:0}
+.lh-compass :is(input,button,select){box-sizing:border-box;max-width:100%;min-height:48px;
+  touch-action:manipulation; border:1px solid #d1a86b;border-radius:.48rem;
+  padding:.5rem .72rem;cursor:pointer;font-size:1rem;white-space:normal}
+.lh-compass :is(select,input){display:block;background:#ffefd3;color:#321f0f;margin:.2rem 0;width:100%}
+.lh-compass button{background:#563825;color:#ffedcd;font-weight:650}
+.lh-compass button[aria-pressed=true]{background:#fed493;color:#312316}
+.lh-compass button:disabled{opacity:.6;cursor:default}
+.lh-compass :is(input,button,select,summary):focus-visible{outline:3px solid #ffe5a4;outline-offset:3px}

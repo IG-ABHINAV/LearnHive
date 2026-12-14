@@ -8,6 +8,10 @@ import {
   wordExercise, sampleLessons, textOf, dialAngle
 } from './campusStudy.mjs'
 import './campus-journal.css'
+import {Bridge, Planner, Courtyard, QuietTimer} from './StudyStation.mjs'
+import {remainingLessons} from './studyCompass.mjs'
+import { TrailFold, OutcomeMap, Shelves, MisconceptionWall } from './StudyTrailsUI.mjs'
+import { Notebook } from './StudyNotebook.mjs'
 
 const pages = {dial:'Sun Court sundial', desk:'Reading desk', passport:'Campus passport'}
 const button = (label, onClick, props={}) => h('button', {type:'button', onClick, ...props},label)
@@ -87,6 +91,7 @@ function Passport({user, token, visit, show}) {
   return h('section',null,
     h('p',null,'Your route: choose a subject in Sun Court, try it at the desk, then continue an enrolled lesson.'),
     h('div',{className:'cj-actions'},button('1 · Discover',()=>show('dial')),button('2 · Practise',()=>show('desk'))),
+    h(Courtyard),
     h('h3',null,'3 · Lesson stamps'),
     h('p',null,'Only completed lessons confirmed by LearnHive count. Visiting a room earns no stamp.'),
     !allowed ? (token ? status('Lesson stamps are available to student accounts.') :
@@ -104,6 +109,7 @@ function Passport({user, token, visit, show}) {
         !rows.length ? status('This course has no lessons yet.') :
         h('div',null,
           status(earned.length+' of '+rows.length+' lessons completed'),
+          h(Planner,{key:course._id,lessons:remainingLessons(rows,full.data.courseDetails)}),
           next && button('Continue · '+next.title,()=>visit(next.path)),
           h('ul',{className:'cj-stamps'},earned.map(row=>h('li',{key:row.id},
             button('✓ '+row.title,()=>visit(row.path),{'aria-label':'Completed: '+row.title+'. Review lesson'}))))))))
@@ -160,6 +166,7 @@ function Journal({start,visit,focusWing,user,token}) {
       (sample || courses.data) && h('div',null,
         sample && status('Sample practice only · no enrollment, bookmarks or stamps.'),
         page==='dial' ? h('div',null,
+          !sample && h(TrailFold,{name:'Map by outcome'},h(OutcomeMap,{subjects,visit})),
           h(Dial,{subjects,index,select:pick}),
           !sample && status(topic.courses.length+' published courses · '+topic.name),
           h('div',{className:'cj-actions'},
@@ -181,6 +188,15 @@ function Journal({start,visit,focusWing,user,token}) {
               !sample && button(mark===active._id?'Remove bookmark':'Bookmark course',()=>save(mark===active._id?'':active._id),
                 {'aria-pressed':mark===active._id})),
             feedback && status(feedback),
+            h(Bridge,{key:'bridge:'+active._id,course:active,visit,sample}),
+            h(Planner,{key:'route:'+active._id}),
+            h(QuietTimer,{key:'quiet:'+active._id,name:active.courseName}),
+            !sample && h(TrailFold,{name:'Compare two shelves',key:'compare:'+active._id},
+              h(Shelves,{active,courses:all,visit})),
+            h(TrailFold,{name:'Misconception wall',key:'wall:'+active._id+':'+topic.id},
+              h(MisconceptionWall,{course:active,topic:topic.name})),
+            !sample && (token && user?._id ? h(Notebook,{userId:user._id,course:active}) :
+              button('Sign in for a personal notebook',()=>visit('/login'))),
             h(Exercise,{key:active._id,course:active})) :
             h('div',null,status('No courses listed here yet.'),button('Choose another subject',()=>show('dial')))))))
 }
