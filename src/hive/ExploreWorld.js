@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {screeningRoom,eclipsePlate} from './screeningRoom.mjs'
+import {assembleScreeningRoom,eclipsePlate} from './screeningRoom.mjs'
 import {sectors,obstacles,discoveries,gallery} from './explorePlan.mjs'
 import {surfaceScale,roofLight} from './atriumMaterials.mjs'
 
@@ -615,18 +615,51 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
       new T.Vector3(sector.x?.86:3.25,3.57,sector.z?.86:3.25))
     return {root,props,bounds,gate,activate(){
       if(sets[1].size)batch(sets[1],props)
-      if(sector.id==='classroom'&&!projector)projector=screeningRoom(props,{gpu,lite,high})
+      if(sector.id==='classroom'&&!projector)prepare(true)
     }}
   }
   for(const s of sectors) byId[s.id]=zone(s)
-  // Do not charge the projector to the first frame or the first doorway
-  // crossing. Pre-assemble it only in spare time, never on a metered session.
-  const warm=!saveData&&globalThis.requestIdleCallback?requestIdleCallback(deadline=>{
-    if(!alive||projector||deadline.timeRemaining()<9)return
-    const z=byId.classroom
-    z.props.visible=false;z.activate()
-    onWarm(z.props)
-  }):null
+  // No costly construction in a movement frame, even without an idle API.
+  // The staging group stays invisible until all four rows are complete.
+  let build=null,idle=null,timer=null,urgent=false
+  function* assemble(){
+    const group=new T.Group()
+    group.visible=false
+    byId.classroom.props.add(group)
+    const result=yield* assembleScreeningRoom(group,{gpu,lite,high})
+    const precompute=onWarm(group)
+    if(precompute?.next)yield* precompute
+    group.visible=true
+    return result
+  }
+  function schedule(){
+    if(!urgent&&globalThis.requestIdleCallback)idle=requestIdleCallback(slice,{timeout:240})
+    else timer=setTimeout(slice,0)
+  }
+  function slice(deadline){
+    timer=idle=null
+    if(!alive||!build)return
+    const start=performance.now(),budget=Math.min(lite?2.8:4.5,Math.max(1,deadline?.timeRemaining?.()??5))
+    do{
+      const part=build.next()
+      if(part.done){
+        projector=part.value;build=null
+        if(byId.classroom.root.visible&&byId.classroom.props.visible)onTexture()
+        return
+      }
+    }while(performance.now()-start<budget&&!globalThis.navigator?.scheduling?.isInputPending?.())
+    schedule()
+  }
+  function prepare(prioritize){
+    if(!alive||projector)return
+    if(prioritize&&!urgent){
+      urgent=true
+      if(idle!=null){globalThis.cancelIdleCallback?.(idle);idle=null}
+    }
+    if(!build)build=assemble()
+    if(idle==null&&timer==null)schedule()
+  }
+  if(!saveData&&globalThis.requestIdleCallback)prepare(false)
   const vp=new T.Matrix4(),frustum=new T.Frustum()
   let active=0
   return {scene,propLayer(id){return byId[id]?.props},update(camera,here,p,t=0){
@@ -652,7 +685,9 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
     return active
   },dispose(){
     alive=false
-    if(warm!=null)globalThis.cancelIdleCallback?.(warm)
+    if(idle!=null)globalThis.cancelIdleCallback?.(idle)
+    if(timer!=null)clearTimeout(timer)
+    build?.return();build=null
     const finished=new Set()
     scene.traverse(node=>{
       if(node.isInstancedMesh)node.dispose()

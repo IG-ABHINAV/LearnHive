@@ -37,6 +37,48 @@ test('prop instances are not allocated until approaching a wing',()=>{
     assert.ok(group.children.length>0)
   }finally{world.dispose()}
 })
+test('screening room publishes complete geometry atomically and pending work is cancelable',()=>{
+  const queue=new Map(),saved=[globalThis.requestIdleCallback,globalThis.cancelIdleCallback]
+  let id=0,precomputed=false
+  globalThis.requestIdleCallback=f=>{queue.set(++id,f);return id}
+  globalThis.cancelIdleCallback=token=>queue.delete(token)
+  let world
+  try{
+    world=makeCampus(true)
+    assert.equal(queue.size,1)
+    world.dispose()
+    assert.equal(queue.size,0)
+    world=makeCampus(true,{onWarm:function*(group){
+      assert.equal(group.visible,false)
+      precomputed=true
+      yield
+    }})
+    world.update(cam(3.11,5,0,-1),sectorAt(3.11,5),{x:3.11,z:5})
+    const room=world.propLayer('classroom')
+    assert.equal(room.visible,false)
+    let steps=0
+    while(queue.size){
+      const [token,f]=queue.entries().next().value
+      queue.delete(token)
+      f({timeRemaining:()=>1})
+      assert.ok(++steps<300)
+      assert.equal(room.visible,false)
+    }
+    assert.equal(precomputed,true)
+    world.update(cam(0,-10,0,-1),sectorAt(0,-10),{x:0,z:-10})
+    let triangles=0
+    room.traverseVisible(o=>{
+      if(o.userData.theatre&&!o.userData.plate)triangles+=o.geometry.index.count/3
+    })
+    assert.equal(triangles,13208)
+  }finally{
+    world?.dispose()
+    for(const [i,key] of ['requestIdleCallback','cancelIdleCallback'].entries()){
+      if(saved[i]===undefined)delete globalThis[key]
+      else globalThis[key]=saved[i]
+    }
+  }
+})
 test('the Sketchfab model is self-contained, licensed and weighs less than 360 KiB',async()=>{
   const b=await readFile(new URL('../../public/explore/adventurer.glb',import.meta.url))
   assert.equal(b.subarray(0,4).toString(),'glTF')

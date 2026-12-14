@@ -55,11 +55,14 @@ export function adapter(mats,game,report){
     }
     state.batches.push(entry)
   }
-  const campus=makeCampus(true,{onTexture:()=>game.wake(),onWarm:group=>{
+  const campus=makeCampus(true,{onTexture:()=>game.wake(),onWarm:function*(group){
     group.updateWorldMatrix(true,true)
-    const before=state.batches.length
-    group.traverse(o=>{if(o.userData.theatre)physical(o,false)})
-    state.batches.length=before
+    const meshes=[]
+    group.traverse(o=>{if(o.userData.theatre)meshes.push(o)})
+    for(const mesh of meshes){
+      physical(mesh,false);state.batches.pop()
+      yield
+    }
   }}),camera=new T.PerspectiveCamera(69,1,.1,62)
   const cast=buildCast(campus,game,'lite',report,false)
   const clip=new T.Matrix4()
@@ -71,16 +74,27 @@ export function adapter(mats,game,report){
   const temp=new T.Matrix4(),wm=new T.Matrix4(),normals=new T.Matrix3()
   const p=new T.Vector3(),v=new T.Vector3(),sun=new T.Vector3(-6,10,7).normalize()
   const c=new T.Color()
-  function transform(o){
-    const count=o.count, src=o.geometry.attributes.position,normal=o.geometry.attributes.normal
+  // A batch can span all four sides of an atrium. Transform only visible
+  // instances on the software path; retain the original WebGL instancing.
+  function partition(o){
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+    const parts=[]
+    for(let at=0;at<o.count;at++){
+      o.getMatrixAt(at,temp);wm.multiplyMatrices(o.matrixWorld,temp)
+      parts.push({at,bound:o.geometry.boundingBox.clone().applyMatrix4(wm),cached:null})
+    }
+    return parts
+  }
+  function transform(o,first=0,count=o.count){
+    const src=o.geometry.attributes.position,normal=o.geometry.attributes.normal
     const sx=o.geometry.index?.array||Uint32Array.from({length:src.count},(_,i)=>i)
     const positions=new Float32Array(src.count*count*3)
     const colors=new Float32Array(positions.length)
     const kind=o.material.userData.surface,uvs=kind?new Float32Array(src.count*count*2):null
-    const indices=new Uint32Array(sx.length*count)
+    const indices=count===1?sx:new Uint32Array(sx.length*count)
     const diffuse=!o.material.isMeshBasicMaterial
     for(let i=0;i<count;i++){
-      o.getMatrixAt(i,temp);wm.multiplyMatrices(o.matrixWorld,temp);normals.getNormalMatrix(wm)
+      o.getMatrixAt(first+i,temp);wm.multiplyMatrices(o.matrixWorld,temp);normals.getNormalMatrix(wm)
       for(let j=0;j<src.count;j++){
         const n=(i*src.count+j)*3
         p.fromBufferAttribute(src,j).applyMatrix4(wm).toArray(positions,n)
@@ -104,7 +118,7 @@ export function adapter(mats,game,report){
         c.copy(o.material.color).multiplyScalar(l*shade)
         colors[n]=Math.min(1,c.r);colors[n+1]=Math.min(1,c.g);colors[n+2]=Math.min(1,c.b)
       }
-      for(let j=0;j<sx.length;j++)indices[i*sx.length+j]=i*src.count+sx[j]
+      if(count>1)for(let j=0;j<sx.length;j++)indices[i*sx.length+j]=i*src.count+sx[j]
     }
     return {mesh:{visible:true,kind,uvs,geometry:{attributes:{position:{array:positions,count:positions.length/3},
       color:{array:colors}},index:{array:indices}}}}
@@ -136,8 +150,17 @@ export function adapter(mats,game,report){
       }
       if(!o.isInstancedMesh)return
       if(o.boundingSphere&&!view.intersectsSphere(sphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)))return
-      if(!adapted.has(o)) adapted.set(o,transform(o))
-      state.batches.push(adapted.get(o))
+      if(o.count<2){
+        if(!adapted.has(o))adapted.set(o,transform(o))
+        state.batches.push(adapted.get(o))
+      }else{
+        if(!adapted.has(o))adapted.set(o,partition(o))
+        for(const part of adapted.get(o)){
+          if(!view.intersectsBox(part.bound))continue
+          if(!part.cached)part.cached=transform(o,part.at,1)
+          state.batches.push(part.cached)
+        }
+      }
     })
     for(const o of cast.extra){
       let visible=true

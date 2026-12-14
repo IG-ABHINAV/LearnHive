@@ -12,15 +12,17 @@ export function rasterizer(canvas, world) {
   const cooked=new WeakMap()
   function compile(mesh){
     const {position,color}=mesh.geometry.attributes;
+    const encoded=new Uint8Array(color.array.length)
+    for(let i=0;i<encoded.length;i++)encoded[i]=lut[Math.round(color.array[i]*1023)]
     return {mesh, pos:position.array, index:mesh.geometry.index.array,
-      color:Uint8Array.from(color.array,v=>lut[Math.round(v*1023)]),
+      color:encoded,
       clip:new Float32Array(position.array.length), masks:new Uint8Array(position.count)};
   }
   let w,h,frame,zBuffer,out;
   const a={},b={},c={},t1={},t2={};
   let near=world.camera.near;
   let surface=null, floor=false, wall=false,wood=false, rgb=null
-  let motionBudget=0, pressure=0
+  let motionBudget=0, pressure=0, spare=0
   function get(p,coords,colors,uv,i){
     p.x=coords[i];p.y=coords[i+1];p.z=coords[i+2];
     p.r=colors[i];p.g=colors[i+1];p.b=colors[i+2];
@@ -110,11 +112,12 @@ export function rasterizer(canvas, world) {
       tri(p,B,C);tri(p,C,q);
     }
   }
-  return function render(width,height,moving=false) {
-    const start=performance.now();near=world.camera.near
+  return function render(width,height,moving=false,start=performance.now(),preview=false) {
+    near=world.camera.near
     if(!motionBudget)motionBudget=width<900?68000:96000
     const base=width<900?Math.min(68000,motionBudget):motionBudget
-    const ratio=Math.min(1,Math.sqrt((moving?base:width<900?265000:380000)/(width*height)));
+    const target=moving?base:preview?(width<900?92000:128000):(width<900?265000:380000)
+    const ratio=Math.min(1,Math.sqrt(target/(width*height)));
     const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(height*ratio));
     if(w!==W||h!==H){
       w=canvas.width=W;h=canvas.height=H;
@@ -152,6 +155,12 @@ export function rasterizer(canvas, world) {
     if(moving){
       const cost=performance.now()-start
       pressure=cost>55?pressure+2:cost>30?pressure+1:Math.max(0,pressure-1)
+      // Count all interactive work, including room conversion. Increase the
+      // budget again only after sustained headroom, not one cheap frame.
+      spare=cost<15?spare+1:0
+      if(spare>=48){
+        spare=0;motionBudget=Math.min(width<900?68000:96000,Math.round(motionBudget*1.14))
+      }
       if(pressure>=4){
         motionBudget=Math.max(34500,Math.round(motionBudget*(cost>55?.68:.81)));pressure=0
       }
