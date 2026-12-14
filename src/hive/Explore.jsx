@@ -1,8 +1,21 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
-import {cells,sectors,obstacles,discoveries,campusEntry,sectorAt,movePlayer,stepInput,lookDelta,arrivals,cueAt,gallery} from './explorePlan.mjs'
+import {cells,sectors,obstacles,discoveries,campusEntry,sectorAt,movePlayer,stepInput,lookDelta,arrivals,cueAt,gallery,libraryArt} from './explorePlan.mjs'
 import {readGraphicsPreference,initialGraphics} from './graphicsPolicy.mjs'
+import {aimedStudy} from './printStudies.mjs'
 import './hive-explore.css'
+
+function Illustration({art}){
+  if(!art.count)return <img className="explore-art" src={art.src} alt={art.title}/>
+  const n=art.count,x=art.tile%n,y=Math.floor(art.tile/n)
+  // Only mount when the reader opens the note. Reuse the exact sheet and
+  // size loaded by the world, including its Save-Data edition.
+  return <div role="img" aria-label={art.title} className="explore-art" style={{
+    height:'min(52dvh, 34rem)',aspectRatio:n===2?'1 / 2':'5 / 7',
+    backgroundImage:`url(${art.src})`,backgroundSize:`${100*n}% ${100*n}%`,
+    backgroundPosition:`${100*x/(n-1)}% ${100*y/(n-1)}%`,backgroundRepeat:'no-repeat'
+  }}/>
+}
 
 const Stage=lazy(()=>import('./ExploreStage'))
 const SoftwareStage=lazy(()=>import('./ExploreSoftware.jsx'))
@@ -57,7 +70,7 @@ export default function Explore(){
     catch{return []}
   })
   const [entry,setEntry]=useState(null)
-  const artwork=gallery.find(item=>item.id===entry)
+  const artwork=typeof entry==='object'?entry:gallery.find(item=>item.id===entry)||libraryArt.find(item=>item.id===entry)
   const [angle,setAngle]=useState(0)
   function changeAngle(i){g.focus=i;setAngle(i);g.wake()}
   const isLens=(entry==='classroom'||entry==='library')&&mode!=='map'
@@ -213,7 +226,9 @@ export default function Explore(){
     controls.current.joy=null;g.joy=[0,0];setStick(g.joy);g.wake()
   }
   const room=sectors.find(s=>s.id===state.id)
-  const cue=cueAt(state.p)
+  const fallback=cueAt(state.p)
+  const study=(mode==='real'||mode==='software')&&aimedStudy(g.studies?.[room.id],state.p)
+  const cue=study&&fallback?.kind!=='door'?{kind:'art',id:study,label:study.title}:fallback
   return <main className="explore-world" data-mode={mode} data-focus={isLens?'reading':'walk'} tabIndex={-1} ref={view} aria-label="Explore the Terracotta Hive">
     <div className="explore-view" onPointerDown={dragStart} onPointerMove={drag} onPointerUp={dragEnd} onPointerCancel={dragEnd} onLostPointerCapture={dragEnd}>
       {!['real','software'].includes(mode)&&<div className="explore-atlas">
@@ -257,7 +272,7 @@ export default function Explore(){
     </div>
     <dialog className={'explore-help explore-note'+(isLens?' explore-book':'')} aria-label={artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
       onKeyDown={e=>{if(e.code==='KeyE'&&!e.repeat&&entry==='classroom'&&angle===5){e.preventDefault();visit('/catalog')}}}>
-      {artwork?<><h2>{artwork.title}</h2><img className="explore-art" src={artwork.src} alt={artwork.title}/><p>{artwork.note}</p></>:
+      {artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
        entry&&<><span>FIELD NOTE · {found.length} / 4</span><h2>{discoveries[entry].title}</h2><p>{discoveries[entry].note}</p></>}
       {entry==='library'&&mode!=='map'&&<div className="explore-lenses" aria-label="Book views">
         {['Cover','Pages','Spine'].map((label,i)=><button className="explore-pill" aria-pressed={angle===i} onClick={()=>changeAngle(i)} key={label}>{label}</button>)}

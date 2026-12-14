@@ -80,6 +80,7 @@ export function disposeAsset(g){
 // Camera modes expose a properly lit face. Avoid continuously downloading
 // avatars or animation data to clients who never select third person.
 export function buildCast(world,game,quality,report,gpu=true){
+  game.studies=world.studies
   const loader=new GLTFLoader()
   const player=new T.Group()
   player.visible=false;world.scene.add(player)

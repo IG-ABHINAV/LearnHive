@@ -20,7 +20,7 @@ export function adapter(mats,game,report){
   function physical(o,animated){
     let entry=models.get(o)
     const src=o.geometry.attributes.position
-    if(!entry){
+    if(!entry||entry.source!==o.material.map?.image){
       const uv=o.geometry.attributes.uv
       const source=o.material.map?.image
       const mat=o.material
@@ -46,7 +46,7 @@ export function adapter(mats,game,report){
         }
         for(let c=0;c<3;c++)colors[3*i+c]=Math.min(1,color[c]*l)
       }
-      entry={mesh:{visible:true,rgb,uvs:uv?.array,geometry:{attributes:{position:{array:values,count:src.count},
+      entry={source,mesh:{visible:true,rgb,uvs:uv?.array,geometry:{attributes:{position:{array:values,count:src.count},
         color:{array:colors}},index:{array:o.geometry.index?.array||Uint32Array.from({length:src.count},(_,i)=>i)}}}}
       models.set(o,entry)
     }else if(animated){
@@ -134,11 +134,11 @@ export function adapter(mats,game,report){
     const view=new T.Frustum().setFromProjectionMatrix(clip), sphere=new T.Sphere()
     state.batches.length=0;plaques.length=0
     campus.scene.traverseVisible(o=>{
-      if(o.userData.campusSign&&current.id==='atrium'){
+      if(o.userData.campusSign){
         const {title,width}=o.userData.campusSign
         pos.setFromMatrixPosition(o.matrixWorld);ev.subVectors(camera.position,pos).normalize()
         n.set(0,0,1).applyNormalMatrix(normalMatrix.getNormalMatrix(o.matrixWorld))
-        if(n.dot(ev)>.61){
+        if(n.dot(ev)>.24){
           a.set(-width*.46,0,0).applyMatrix4(o.matrixWorld).project(camera)
           b.set(width*.46,0,0).applyMatrix4(o.matrixWorld).project(camera)
           if(a.z>-1&&a.z<1&&b.z>-1&&b.z<1)plaques.push({title, x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:Math.abs(a.x-b.x),tilt:Math.atan2(a.y-b.y,b.x-a.x)})
@@ -185,7 +185,7 @@ export function adapter(mats,game,report){
       ctx.rotate(label.tilt*.57)
       ctx.fillStyle='#4f2e20';ctx.fillRect(-w*.5,-h*.5,w,h)
       ctx.strokeStyle='#d3a066';ctx.lineWidth=1;ctx.strokeRect(-w*.5,-h*.5,w,h)
-      ctx.font='bold '+Math.max(5,h*.55)+'px Georgia';ctx.fillStyle='#ffdda9';ctx.textAlign='center';ctx.textBaseline='middle'
+      ctx.font='bold '+Math.max(6,h*.61)+'px Georgia';ctx.fillStyle='#ffdda9';ctx.textAlign='center';ctx.textBaseline='middle'
       ctx.fillText(label.title,0,0,w*.9);ctx.restore()
     }
   },dispose(){adapted.clear();cast.dispose();campus.dispose()}}

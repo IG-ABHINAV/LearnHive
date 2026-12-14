@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {galleryWalls,entrances,sheetFor,tileFor,wallPosition} from './galleryWalls.mjs'
 import {assembleScreeningRoom,eclipsePlate} from './screeningRoom.mjs'
-import {sectors,obstacles,discoveries,gallery} from './explorePlan.mjs'
+import {sectors,obstacles,discoveries,gallery,libraryArt} from './explorePlan.mjs'
 import {surfaceScale,roofLight} from './atriumMaterials.mjs'
 
 const wall='#b37858', mortar='#7a492f', edge='#e0a474', ground='#574234'
@@ -94,6 +95,7 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
   let projector=null
   const shared={}
   let alive=true
+  const walls=galleryWalls({lite,saveData:!!globalThis.navigator?.connection?.saveData,onTexture,textures,signs})
   let galleryRequested=false
   const saveData=!!globalThis.navigator?.connection?.saveData
   function bringGallery(){
@@ -184,8 +186,6 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
     }
     materials.set(color,material);return material
   }
-  const terracotta=(s,w)=>['#773c2e','#633b2f','#556459','#6e4f40'][(s+Math.round(Math.abs(w)))%4]
-  const kAccent=j=>j%3===0?gold:'#976b51'
   function zone(sector){
     const root=new T.Group(), props=new T.Group()
     root.position.set(sector.x,0,sector.z)
@@ -208,19 +208,22 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
       if(side===0||side===2)fn(color,along,y,depth,alongSize,h,d)
       else fn(color,depth,y,along,d,h,alongSize)
     }
-    function sign(side, title, y, depth, width=2.8){
-      const c=document.createElement('canvas');c.width=384;c.height=80
-      const ctx=c.getContext('2d');ctx.fillStyle='#47291e';ctx.fillRect(0,0,384,80)
-      ctx.strokeStyle='#b9844c';ctx.lineWidth=3;ctx.strokeRect(3,3,378,74)
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px Georgia';ctx.fillStyle='#ffdfa8';ctx.fillText(title,192,42,350)
+    function sign(side,title,y,depth,width=2.8,along=0){
+      const c=document.createElement('canvas');c.width=768;c.height=160
+      const ctx=c.getContext('2d');ctx.fillStyle='#47291e';ctx.fillRect(0,0,768,160)
+      ctx.strokeStyle='#b9844c';ctx.lineWidth=5;ctx.strokeRect(6,6,756,148)
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 76px Georgia';ctx.fillStyle='#ffdfa8';ctx.fillText(title,384,85,706)
       const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;textures.push(tex)
       const g=new T.PlaneGeometry(width,.66),m=new T.MeshBasicMaterial({map:tex,toneMapped:false})
       const mesh=new T.Mesh(g,m)
-      if(side===0 || side===2) mesh.position.set(0,y,depth)
-      else {mesh.position.set(depth,y,0);mesh.rotation.y=side===1?-Math.PI/2:Math.PI/2}
-      if(side===2) mesh.rotation.y=Math.PI
-      root.add(mesh);signs.push([g,m]);mesh.userData.campusSign={title,width}
+      wallPosition(mesh,side,along,y,depth)
+      root.add(mesh);signs.push([g,m])
+      mesh.userData.campusSign={title,width,height:.66,sector:sector.id}
+      return mesh
     }
+    const interiorName={garden:'sun',classroom:'screening',studio:'studio',library:'library'}[sector.id]
+    const interior='/explore/art/room-'+interiorName+'.webp'
+    let wallRow=-1
     const H=sector.id==='atrium'?6.6:4.5
     if(sector.id==='atrium'&&!lite){
       const g=document.createElement('canvas');g.width=64;g.height=128
@@ -332,8 +335,13 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
             if(side===0||side===2)set(false,panel,i%2?edge:frieze,a0,5.51,fixed,.41,.16,.39,0,Math.PI/2)
             else set(false,panel,i%2?edge:frieze,fixed,5.51,a0,.41,.16,.39,Math.PI/2,Math.PI/2)
           }
-          const wing=side===0?'classroom':side===1?'studio':side===2?'garden':'library'
-          sign(side,titles[wing],3.17,dep-Math.sign(dep)*.58,3.16)
+          const wing=entrances[side],depth=dep-Math.sign(dep)*.58
+          const dir=side<2?1:-1
+          walls.names.push([
+            sign(side,titles[wing],3.17,depth,3.16),
+            sign(side,'← '+titles[wing],2.21,depth,3.28,4.675*dir),
+            sign(side,titles[wing]+' →',2.21,depth,3.28,-4.675*dir)
+          ])
           // Deep carved stone arcade with individual fan-set voussoirs.
           for(let k=0;k<11;k++){
             const a=k*Math.PI/10, x=Math.cos(a)*1.96, y=2.6+Math.sin(a)*1.25
@@ -347,32 +355,34 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
           for(const w of [-5.7,-3.65,3.65,5.7]){
             const inward=-Math.sign(dep)
             band(shell,wood,w,3.93,1.36,2.55,.14,inward*.16)
-            band(shell,terracotta(side,w),w,3.93,1.16,2.34,.16,inward*.23)
+            band(shell,gold,w,3.93,1.22,2.38,.06,inward*.265)
             band(shell,edge,w,2.72,1.51,.13,.37,inward*.21)
-            for(let j=0;j<6;j++){
-              const dy=3.22+j*.26
-              band(shell,j%2?ivoryTile:oliveTile,w,dy,.58-j%2*.17,.055,.13,inward*.34)
-              band(shell,kAccent(j),w,dy+.08,.26,.035,.12,inward*.34)
-            }
+            const tile=tileFor(side,w)
+            walls.print(root,side,w,3.93,dep+inward*.323,1.16,2.29,sheetFor(wing),tile,
+              wing==='garden'&&tile>=2?libraryArt[tile-2].title:'')
           }
         }
       }else{
         band(shell,wall,0,H/2,a*2,H,.24)
         band(shell,mortar,0,.19,a*2,.38,.29)
         const inner=-Math.sign(dep)
-        for(const k of [-2.65,0,2.65]){
+        wallRow++
+        // The cinema's real projector and articulated acoustic walls get
+        // their own mounting coordinates; don't draw hidden art behind them.
+        if(sector.id!=='classroom')for(const k of [-2.65,0,2.65]){
           band(shell,wood,k,2.15,1.95,2.64,.33,inner*.06)
-          if(sector.id==='garden'&&side===2&&k!==0){
-            band(shell,gold,k,2.18,1.84,2.52,.085,-.302)
-            band(shell,'#e2c38e',k,2.18,1.74,2.42,.04,-.355)
-            band(shell,edge,k,.91,2.12,.13,.43,-.10)
-            continue
-          }
-          band(shell,sector.id==='garden'?'!#819575':'!#c49770',k,2.18,1.66,2.39,.075,inner*.23)
-          for(const q of [-.56,0,.56]) band(shell,wood,k+q,2.18,.034,2.37,.089,inner*.28)
-          band(shell,wood,k,2.25,1.65,.05,.09,inner*.29)
-          band(shell,edge,k,.91,2.12,.13,.43,inner*.1)
+          band(shell,gold,k,2.18,1.84,2.52,.085,inner*.302)
+          band(shell,'#e2c38e',k,2.18,1.74,2.42,.04,inner*.355)
+          band(shell,edge,k,.91,2.12,.13,.43,inner*.10)
+          if(sector.id==='garden'&&side===2&&k!==0)continue
+          const col=1+Math.sign(k)*(side<2?1:-1)
+          const page=sector.id==='library'&&side===2&&k>=0?libraryArt[col]:null
+          if(page)walls.print(root,side,k,2.18,dep+inner*.39,1.7,2.38,page.src,0,page.title,1)
+          else if(!(sector.id==='studio'&&side===1&&k===0))
+            walls.print(root,side,k,2.18,dep+inner*.39,1.7,2.38,interior,wallRow*3+col,'',3)
         }
+        if(sector.id==='library'&&side===2)
+          walls.names.push([sign(side,titles.library,3.87,dep+inner*.44,3.18)])
       }
       band(shell,edge,0,H-.11,a*2,.3,.46)
     }
@@ -520,7 +530,8 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
         decor('#9e7e52',3.5,1.5+i*.13,.96-i*.07,.038,.026,.21)
       }
       decor(wood,3.7,1.64,0,.28,2.6,3.85)
-      decor('#607764',3.52,1.68,0,.06,2.2,3.52)
+      decor('#21463e',3.52,1.68,0,.06,2.2,3.52)
+      walls.print(root,1,0,1.68,3.47,1.45,2.03,interior,4,'',3)
       pendant(1,0)
     }
 
@@ -541,8 +552,12 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
         for(const z of [-3.32,-.58,2.22]){
           shell(wood,s*4.61,2,z,.14,3.25,2.02)
           for(let j=-5;j<=5;j++)shell('#4a3032',s*4.49,2,z+j*.17,.09,3.18,.125)
-          shell(gold,s*4.41,2.20,z,.13,.67,.177)
-          shell('!#ffde9e',s*4.32,2.20,z,.118,.57,.117)
+          shell(gold,s*4.41,3.39,z,.13,.13,1.27)
+          shell('!#ffde9e',s*4.32,3.35,z,.118,.052,1.12)
+          const col=[-3.32,-.58,2.22].indexOf(z)
+          const tile=s>0?3+col:8-col
+          shell(gold,s*4.38,1.95,z,.04,2.31,1.67)
+          walls.print(root,s>0?1:3,z,1.95,s*4.34,1.59,2.226,interior,tile,'',3)
         }
         shell('#6a2832',s*2.1,.021,-1,3.55,.027,3.44)
         shell(gold,s*.365,.042,-1,.032,.009,3.42)
@@ -662,7 +677,8 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
   if(!saveData&&globalThis.requestIdleCallback)prepare(false)
   const vp=new T.Matrix4(),frustum=new T.Frustum()
   let active=0
-  return {scene,propLayer(id){return byId[id]?.props},update(camera,here,p,t=0){
+  const studies=Object.fromEntries(sectors.map(s=>[s.id,walls.studies.get(byId[s.id].root)||[]]))
+  return {scene,studies,propLayer(id){return byId[id]?.props},update(camera,here,p,t=0){
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     active=0
@@ -679,12 +695,13 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
       if(s.id==='classroom')z.props.visible=here.id===s.id||nearDoor
       if(draw){active++;if(nearDoor||!s.portal||here.id===s.id)z.activate()}
     }
+    walls.update(camera,frustum,here,byId.atrium.root)
     if(projector&&byId.classroom.root.visible&&byId.classroom.props.visible){
       for(const [i,r] of projector.rotors.entries())r.rotation.x=t*(i?.68:.94)
     }
     return active
   },dispose(){
-    alive=false
+    alive=false;walls.dispose()
     if(idle!=null)globalThis.cancelIdleCallback?.(idle)
     if(timer!=null)clearTimeout(timer)
     build?.return();build=null

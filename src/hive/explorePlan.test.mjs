@@ -98,3 +98,12 @@ test('right/down drag looks right/down; forward movement follows the view',()=>{
     assert.ok(stepInput(0,-1,y,1/60,false)[0]*sign>0)
   }
 })
+
+test('both facsimiles open their matching study near the Sun Court entrance and in the Library',()=>{
+  for(const [x,z,id] of [[-3.65,5,'botany'],[-5.7,5,'astronomy'],[-10.35,2,'botany'],[-13,1.68,'astronomy']]){
+    assert.ok(canStand(x,z))
+    assert.equal(cueAt({x,z}).kind,'art')
+    assert.equal(cueAt({x,z}).id,id)
+  }
+  assert.equal(cueAt(arrivals.library).path,'/catalog')
+})

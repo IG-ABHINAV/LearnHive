@@ -128,3 +128,81 @@ test('both guide GLBs are self-contained, feature skeletal animation, and meet t
     assert.ok(model.meshes.some(m=>m.primitives.some(p=>p.targets?.length===4)))
   }
 })
+
+import {arrivals,campusEntry,canStand,cueAt} from './explorePlan.mjs'
+import {aimedStudy} from './printStudies.mjs'
+
+test('study atlases cover every plaque, with reachable viewpoints and no entry hijack',()=>{
+  const world=makeCampus(true)
+  try{
+    const sizes=Object.fromEntries(Object.entries(world.studies).map(([key,rows])=>[key,rows.length]))
+    assert.deepEqual(sizes,{atrium:14,library:7,garden:7,classroom:6,studio:9})
+    for(const p of [campusEntry(false),campusEntry(true),...Object.values(arrivals)]){
+      assert.equal(aimedStudy(world.studies[sectorAt(p.x,p.z).id],p),null)
+    }
+    for(const [room,list] of Object.entries(world.studies)){
+      for(const item of list){
+        assert.match(item.src,/-lite\.webp$/)
+        let seen=false
+        for(let range=1.5;range<3.6&&!seen;range+=.4){
+          for(let t=0;t<32;t++){
+            const yaw=t*Math.PI/16
+            const x=item.x+range*Math.sin(yaw),z=item.z+range*Math.cos(yaw)
+            if(!canStand(x,z)||sectorAt(x,z).id!==room||cueAt({x,z})?.kind==='door')continue
+            if(aimedStudy(list,{x,z,yaw})===item){seen=true;break}
+          }
+        }
+        assert.ok(seen,item.title)
+      }
+    }
+  }finally{world.dispose()}
+})
+
+test('the photographed pair and the Library title use complete in-frame artwork in portrait',()=>{
+  const saved=globalThis.Image,urls=[]
+  globalThis.Image=class{set src(url){urls.push(url)}}
+  let world
+  try{
+    world=makeCampus(true)
+    const panels=[]
+    world.scene.traverse(o=>{if(o.userData.sheet?.includes('/prints-'))panels.push(o)})
+    assert.equal(panels.length,16)
+    const shot=(x,z,yaw,pitch,w,h)=>{
+      const camera=new T.PerspectiveCamera(65,w/h,.075,65)
+      setLens(camera,{player:{x,z},yaw,pitch,focus:null,third:false})
+      world.update(camera,sectorAt(x,z),{x,z})
+      world.scene.updateMatrixWorld(true)
+      const visible=[]
+      world.scene.traverseVisible(o=>{
+        if(!o.userData.campusSign)return
+        visible.push(o.userData.campusSign.title)
+        const pos=o.geometry.attributes.position
+        for(let i=0;i<pos.count;i++){
+          const pt=new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).project(camera)
+          assert.ok(Math.abs(pt.x)<1&&Math.abs(pt.y)<1)
+        }
+      })
+      return visible
+    }
+    for(const [x,tile] of [[-3.65,2],[-5.7,3]]){
+      const panel=panels.find(o=>o.position.x===x&&o.position.z>7)
+      assert.equal(panel.userData.tile,tile)
+      assert.match(panel.userData.sheet,/prints-garden-lite.webp$/)
+      const uv=panel.geometry.attributes.uv
+      assert.ok(uv.getY(0)>.5&&uv.getY(0)<uv.getY(2)&&uv.getX(0)<uv.getX(1))
+    }
+    for(const [w,h] of [[922,1630],[390,844],[844,390]]){
+      assert.ok(shot(1.61,1.032,2.485,.2623,w,h).some(s=>s.includes('SUN COURT')))
+      assert.ok(shot(-4.8,0,Math.PI/2,.265,w,h).includes('COURSE LIBRARY'))
+      assert.ok(shot(-10.2,.1,2.6,.11,w,h).includes('COURSE LIBRARY'))
+    }
+    assert.equal(urls.filter(s=>s.endsWith('prints-garden-lite.webp')).length,1)
+    assert.ok(urls.some(s=>s.endsWith('library-botany.webp')))
+    assert.ok(urls.some(s=>s.endsWith('library-astronomy.webp')))
+    assert.ok(!urls.some(s=>s.endsWith('sun-memory.webp')))
+  }finally{
+    world?.dispose()
+    if(saved==null)delete globalThis.Image
+    else globalThis.Image=saved
+  }
+})

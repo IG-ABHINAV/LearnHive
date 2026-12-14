@@ -68,7 +68,7 @@ const plinths=['studio','classroom','garden'].map(id=>discoveries[id].at)
 
 // Arrivals face the actual objects, rather than a menu at the center of a wing.
 export const arrivals={
-  library:{x:-10.2,z:.1,yaw:2.25,pitch:-.13},
+  library:{x:-10.2,z:.1,yaw:2.60,pitch:.11},
   studio:{x:10.3,z:.1,yaw:-1.17,pitch:-.12},
   classroom:{x:.72,z:-9.52,yaw:.34,pitch:-.12},
   garden:{x:0,z:9.45,yaw:Math.PI,pitch:0},
@@ -79,12 +79,24 @@ export const gallery=[
   {id:'question',x:-2.65,title:'Follow a Question',src:'/explore/art/sun-question.webp',
    note:'Pick one detail that surprised you. What would you ask about it? Turn your question into a prediction, then look for evidence that might change your mind.'}
 ]
+export const libraryArt=[
+  {id:'botany',title:'The Living Page',src:'/explore/art/library-botany.webp',
+    note:'Trace one branch from its base to a leaf. Which pattern repeats at a smaller scale? Sketch it from memory, then compare.'},
+  {id:'astronomy',title:'Clockwork Skies',src:'/explore/art/library-astronomy.webp',
+    note:'Follow the path of one planet around the centre. How would you explain an orbit using just a pencil and string?'}
+]
 const objectLabels={library:'Read field notebook',classroom:'Inspect projector',studio:'Read the maker’s slate',garden:'Read the quiet bell'}
 export function cueAt(p){
   const room=sectorAt(p.x,p.z)
   if(room===atrium){
+    const page=p.z>4.50&&p.x<-2.65&&p.x>-6.74?libraryArt[p.x<-4.675?1:0]:null
+    if(page)return {kind:'art',id:page.id,label:page.title}
     const gate=cells.find(s=>Math.hypot(p.x-s.portal[0],p.z-s.portal[1])<=3.35)
     return gate?{kind:'door',id:gate.id,label:'Enter '+gate.title}:null
+  }
+  if(room.id==='library'&&p.z>1.2&&p.x>-14.2&&p.x<-9){
+    const page=libraryArt[p.x>-11.675?0:1]
+    return {kind:'art',id:page.id,label:page.title}
   }
   if(room.id==='garden'){
     const picture=gallery.find(piece=>Math.hypot(p.x-piece.x,p.z-17.6)<3.1)
