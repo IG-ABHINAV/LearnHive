@@ -19,6 +19,11 @@ function Illustration({art}){
   }}/>
 }
 
+const treeChoices={off:'Original planter',olive:'Mediterranean Olive',gold:'Golden Trumpet',shade:'Monterey Cypress'}
+function treeChoice(search){
+  const value=new URLSearchParams(search).get('sun-tree')
+  return Object.hasOwn(treeChoices,value)?value:null
+}
 const Stage=lazy(()=>import('./ExploreStage'))
 const SoftwareStage=lazy(()=>import('./ExploreSoftware.jsx'))
 const asset='https://sketchfab.com/3d-models/male-adventurer-3f5f7d12c07445fe9b8c4958935970e2'
@@ -49,12 +54,21 @@ function campusMap(p,large,visited){
 
 export default function Explore(){
   const location=useLocation()
+  const tree=treeChoice(location.search)
+  const [treeStatus,reportTree]=useState('waiting')
   const [arrival]=useState(()=>lastVisit?.key===location.key?lastVisit:{p:entrance(),pitch:.02,seen:['atrium']})
   const game=useRef(null)
   if(!game.current)game.current={player:arrival.p,yaw:arrival.p.yaw,pitch:arrival.pitch,filmTime:0,third:false,moving:false,running:false,draw:null,
-    wake:()=>{},joy:[0,0],drag:false,focus:null,saveData:!!navigator.connection?.saveData}
+    sunTree:tree,reportSunTree:reportTree,wake:()=>{},joy:[0,0],drag:false,focus:null,saveData:!!navigator.connection?.saveData}
   const g=game.current
   const navigate=useNavigate()
+  useEffect(()=>{g.sunTree=tree;g.wake()},[g,tree])
+  function switchTree(e){
+    const search=new URLSearchParams(location.search)
+    search.set('sun-tree',e.target.value)
+    navigate({pathname:location.pathname,search:'?'+search,hash:location.hash},{replace:true})
+    enter('garden')
+  }
   const [quality]=useState(()=>{
     try{
       const n=navigator
@@ -266,6 +280,15 @@ export default function Explore(){
       <p>{cells.filter(s=>state.seen.has(s.id)).length} of {cells.length} wings visited</p>
       <p>{found.length} of 4 field notes found</p>
       <div className="explore-destinations">{cells.map(s=><button className="explore-dest" key={s.id} onClick={()=>enter(s.id)}>{s.title}</button>)}</div>
+      {tree&&<div className="explore-tree">
+        <label>Sun Court · tree preview
+          <select value={tree} onChange={switchTree} disabled={mode!=='real'||g.saveData}>
+            {Object.entries(treeChoices).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <p role="status">{g.saveData?'Original planter · data saver':mode!=='real'?'Preview needs WebGL':treeStatus==='failed'?'Tree unavailable · original planter':treeStatus==='loading'?'Loading tree…':treeStatus==='waiting'?'Visit Sun Court to load':'Showing '+treeChoices[tree]}</p>
+        <a href="/explore/sun-court/credits.txt" target="_blank" rel="noreferrer">Tree credits</a>
+      </div>}
       <button className="explore-notelink" onClick={()=>{setMap(false);setEntry('practice')}}>Projection lab · sample lessons</button>
       <button className="explore-notelink" onClick={()=>openJournal('dial')}>Sun Court sundial</button>
       <button className="explore-notelink" onClick={()=>openJournal('desk')}>Course previews at the desk</button>

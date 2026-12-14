@@ -83,3 +83,8 @@
  .explore-tap-cue{display:inline-block;flex:none;padding:.24em .42em;border-radius:.24rem;background:#f6d79a;color:#352015;font-size:.73rem}
  .explore-book .explore-catalog{min-height:48px;padding-inline:.62rem}
 }
+
+.explore-tree{padding:.5rem 0;border-block:1px solid #ffe0a244;font-size:.82rem;text-align:left}
+.explore-tree select{display:block;box-sizing:border-box;width:100%;margin-top:.35rem;min-height:48px;border:1px solid #e9be86;border-radius:.35rem;padding:.32rem;background:#42291a;color:#fff0cf;font-size:16px}
+.explore-tree a{display:inline-flex;align-items:center;min-height:44px;color:#ffd58e;text-decoration:underline}
+.explore-tree select:focus-visible{outline:2px solid #fff0cf}

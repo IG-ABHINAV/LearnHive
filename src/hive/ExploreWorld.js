@@ -63,7 +63,7 @@ const archShape=new T.Shape()
 archShape.moveTo(-.34,-.5);archShape.lineTo(.34,-.5);archShape.lineTo(.5,.5);archShape.lineTo(-.5,.5);archShape.closePath()
 const keystone=new T.ExtrudeGeometry(archShape,{depth:1,bevelEnabled:false});keystone.translate(0,0,-.5)
 const titles={library:'COURSE LIBRARY',studio:'TEACHING STUDIO',classroom:'SCREENING ROOM',garden:'SUN COURT'}
-export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()=>{}}={}) {
+export function makeCampus(lite,{gpu=false,high=false,sunPreview=false,onTexture=()=>{},onWarm=()=>{}}={}) {
   const scene=new T.Scene()
   scene.background=new T.Color('#b4d9df')
   scene.fog=new T.FogExp2('#d6ae85',.017)
@@ -92,6 +92,8 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
   const shadowMat=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})
   signs.push([shadowGeo,shadowMat])
   const byId={}
+  const originals=[]
+  let plantVisible=true
   let projector=null
   const shared={}
   let alive=true
@@ -169,8 +171,10 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
     const bounds=new T.Box3(new T.Vector3(sector.x-a-.35,-.5,sector.z-a-.35),new T.Vector3(sector.x+a+.35,7.5,sector.z+a+.35))
     scene.add(root);root.add(props)
     const sets=[new Map(),new Map()]
+    const planter=sunPreview&&sector.id==='garden'?new Map():null
+    let inPlanter=false
     const set=(alt,geo,color,x,y,z,w,h,d,ry=0,rx=0,rz=0)=>{
-      const key=color+geo.id,m=sets[+alt]
+      const key=color+geo.id,m=inPlanter?planter:sets[+alt]
       if(!m.has(key)) m.set(key,{color,geo,data:[]})
       stamp.position.set(x,y,z);stamp.scale.set(w,h,d);stamp.rotation.set(rx,ry,rz,'YXZ');stamp.updateMatrix()
       m.get(key).data.push(stamp.matrix.clone())
@@ -549,7 +553,9 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
     if(sector.id==='garden'){
       for(const [x,z,w,d] of obstacles.garden){
         decor('#744631',x,.19,z-sector.z,w*2,.37,d*2)
+        inPlanter=!!planter&&z===obstacles.garden[2][1]
         plant(x,z-sector.z-.59,w<1.1?.47:.37,1.22)
+        inPlanter=false
         if(w<1.1) plant(x,z-sector.z+.8,.47,1.27)
       }
       for(const s of [-1,1]){
@@ -572,6 +578,7 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
           // the roof gobo is baked. Dynamic casters are furniture and accents.
           mesh.castShadow=parent===props && mesh.receiveShadow
         }
+        if(map===planter){mesh.visible=plantVisible;originals.push(mesh)}
         parent.add(mesh)
       }
       map.clear()
@@ -618,6 +625,7 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
       new T.Vector3(sector.x?.86:3.25,3.57,sector.z?.86:3.25))
     return {root,props,bounds,gate,activate(){
       if(sets[1].size)batch(sets[1],props)
+      if(planter?.size)batch(planter,props)
       if(sector.id==='classroom'&&!projector)prepare(true)
     }}
   }
@@ -666,7 +674,7 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
   const vp=new T.Matrix4(),frustum=new T.Frustum()
   let active=0
   const studies=Object.fromEntries(sectors.map(s=>[s.id,walls.studies.get(byId[s.id].root)||[]]))
-  return {scene,studies,propLayer(id){return byId[id]?.props},update(camera,here,p,t=0){
+  return {scene,studies,sunPlant(show){plantVisible=show;for(const mesh of originals)mesh.visible=show},propLayer(id){return byId[id]?.props},update(camera,here,p,t=0){
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     active=0

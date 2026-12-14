@@ -3,6 +3,7 @@ import * as T from 'three'
 import {sectorAt} from './explorePlan.mjs'
 import {makeCampus} from './ExploreWorld'
 import {buildCast} from './exploreLens.mjs'
+import {makeTreePreview} from './sunTree.mjs'
 
 function studioFill(){
   // Procedural linear HDR radiance: sky, two clerestories, warm bounced floor.
@@ -24,7 +25,10 @@ function attach(canvas, game, quality, report){
   if(!gl)throw new Error('WebGL 2 unavailable')
   const r=new T.WebGLRenderer({canvas,context:gl});r.setClearColor('#bd8d6b')
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12
-  const world=makeCampus(low,{gpu:true,high,onTexture:()=>game.wake()})
+  const world=makeCampus(low,{gpu:true,high,sunPreview:!!game.sunTree,onTexture:()=>game.wake()})
+  const preview=game.sunTree?makeTreePreview(world,!low,()=>game.wake(),value=>{
+    canvas.dataset.sunTree=value;game.reportSunTree?.(value)
+  }):null
   const cam=new T.PerspectiveCamera(65,1,.075,65)
   const cast=buildCast(world,game,quality,report,true)
   const sun=world.scene.children.find(x=>x.isDirectionalLight)
@@ -59,6 +63,7 @@ function attach(canvas, game, quality, report){
       sun.position.set(x-6,15,z+8);sun.target.position.set(x,0,z)
     }
     const count=world.update(cam,here,p,g.filmTime)
+    preview?.update(g.sunTree,here.id,g.saveData)
     r.render(world.scene,cam)
     canvas.dataset.zones=String(count)
     canvas.dataset.edition=cast.edition
@@ -78,7 +83,7 @@ function attach(canvas, game, quality, report){
     dispose=true;observer.disconnect()
     canvas.removeEventListener('webglcontextlost',fail)
     if(game.draw===render){game.draw=null;game.supportsThird=false}
-    cast.dispose();world.dispose();hdr?.dispose();r.dispose()
+    preview?.dispose();cast.dispose();world.dispose();hdr?.dispose();r.dispose()
   }
 }
 export default function ExploreStage({game,quality,report}){
