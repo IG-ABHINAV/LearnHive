@@ -206,3 +206,66 @@ test('the photographed pair and the Library title use complete in-frame artwork 
     else globalThis.Image=saved
   }
 })
+
+test('Sun Court: fill both frames through the arch, defer full lessons and ignore late previews',async()=>{
+  const original=globalThis.Image,connection=Object.getOwnPropertyDescriptor(navigator,'connection')
+  const requested=new Map()
+  globalThis.Image=class{
+    set src(url){
+      if(!requested.has(url))requested.set(url,[])
+      requested.get(url).push(this)
+    }
+  }
+  let world
+  try{
+    Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:true}})
+    world=makeCampus(true)
+    const boards=[]
+    world.scene.traverse(o=>{if(o.userData.sheet?.includes('/sun-'))boards.push(o)})
+    assert.equal(boards.length,2)
+    const look=(z,dir=1)=>world.update(cam(0,z,0,dir),sectorAt(0,z),{x:0,z})
+    look(2,-1)
+    assert.ok(![...requested.keys()].some(url=>url.includes('/sun-')))
+    look(2)
+    const [left,right]=boards
+    for(const b of boards){
+      const preview=b.userData.sheet.replace('.webp','-preview.webp')
+      const bytes=await readFile(new URL('../../public'+preview,import.meta.url))
+      assert.equal(bytes.toString('ascii',8,12),'WEBP')
+      assert.ok(bytes.length<6500)
+      assert.equal(requested.get(preview)?.length,1)
+      assert.ok(!requested.has(b.userData.sheet))
+    }
+    const preview=b=>requested.get(b.userData.sheet.replace('.webp','-preview.webp'))[0]
+    preview(left).onload()
+    assert.equal(left.material.map.image,preview(left))
+    look(9.45);look(9.45)
+    assert.ok(!boards.some(b=>requested.has(b.userData.sheet)))
+    assert.ok(![...requested.keys()].some(url=>url.includes('room-sun')))
+    look(11.5);look(11.5)
+    const full=b=>requested.get(b.userData.sheet)[0]
+    assert.ok(boards.every(b=>requested.get(b.userData.sheet)?.length===1))
+    full(left).onerror()
+    assert.equal(left.material.map.image,preview(left))
+    full(right).onload();preview(right).onload()
+    assert.equal(right.material.map.image,full(right))
+    // A direct non-Save Data map jump skips previews unless a full image fails.
+    world.dispose();requested.clear()
+    navigator.connection.saveData=false
+    world=makeCampus(false)
+    look(9.45)
+    const direct=world.scene.getObjectByName(left.name)
+    const url=direct.userData.sheet
+    assert.equal(requested.get(url)?.length,1)
+    assert.ok(!requested.has(url.replace('.webp','-preview.webp')))
+    full(direct).onerror()
+    preview(direct).onload()
+    assert.equal(direct.material.map.image,preview(direct))
+  }finally{
+    world?.dispose()
+    if(connection)Object.defineProperty(navigator,'connection',connection)
+    else delete navigator.connection
+    if(original==null)delete globalThis.Image
+    else globalThis.Image=original
+  }
+})

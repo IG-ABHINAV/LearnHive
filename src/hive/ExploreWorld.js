@@ -95,32 +95,8 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
   let projector=null
   const shared={}
   let alive=true
-  const walls=galleryWalls({lite,saveData:!!globalThis.navigator?.connection?.saveData,onTexture,textures,signs})
-  let galleryRequested=false
   const saveData=!!globalThis.navigator?.connection?.saveData
-  function bringGallery(){
-    if(galleryRequested||typeof Image==='undefined')return
-    galleryRequested=true
-    for(const item of gallery){
-      const image=new Image()
-      image.decoding='async'
-      image.onload=()=>{
-        if(!alive)return
-        const tex=new T.Texture(image)
-        tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.needsUpdate=true
-        textures.push(tex)
-        const plane=new T.PlaneGeometry(1.70,2.38)
-        const uv=plane.attributes.uv
-        for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i))
-        const mat=new T.MeshBasicMaterial({map:tex,toneMapped:false})
-        const board=new T.Mesh(plane,mat)
-        board.name=item.title;board.userData.studyArt=true
-        board.position.set(item.x,2.18,4.61);board.rotation.y=Math.PI
-        byId.garden.root.add(board);signs.push([plane,mat]);onTexture()
-      }
-      image.src=item.src
-    }
-  }
+  const walls=galleryWalls({lite,saveData,onTexture,textures,signs})
   const materialKey=c=>c===floorClay?'floor':[wall,wallBase,frieze].includes(c)?'wall':
     [wood,'#5b3426','#a07147',darkTile,'#673d27','#553222'].includes(c)?'wood':[edge,cream,rimStone,ivoryTile].includes(c)?'stone':null
   function map(kind){
@@ -374,7 +350,12 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
           band(shell,gold,k,2.18,1.84,2.52,.085,inner*.302)
           band(shell,'#e2c38e',k,2.18,1.74,2.42,.04,inner*.355)
           band(shell,edge,k,.91,2.12,.13,.43,inner*.10)
-          if(sector.id==='garden'&&side===2&&k!==0)continue
+          const lesson=sector.id==='garden'&&side===2&&gallery.find(item=>item.x===k)
+          if(lesson){
+            walls.print(root,side,k,2.18,dep+inner*.39,1.7,2.38,lesson.src,0,lesson.title,1,
+              lesson.src.replace('.webp','-preview.webp'))
+            continue
+          }
           const col=1+Math.sign(k)*(side<2?1:-1)
           const page=sector.id==='library'&&side===2&&k>=0?libraryArt[col]:null
           if(page)walls.print(root,side,k,2.18,dep+inner*.39,1.7,2.38,page.src,0,page.title,1)
@@ -685,7 +666,6 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
     for(const s of sectors){
       const z=byId[s.id]
       const nearDoor=s.portal && Math.hypot(p.x-s.portal[0],p.z-s.portal[1]) < 5
-      if(s.id==='garden'&&(saveData?p.z>11:(nearDoor&&p.z>5.75)||here.id==='garden'))bringGallery()
       const opposite=s.portal&&here.portal&&s.portal[0]===-here.portal[0]&&s.portal[1]===-here.portal[1]
       const aligned=opposite&&(s.x?Math.abs(p.z):Math.abs(p.x))<1.75
       const field=byId[here.id]

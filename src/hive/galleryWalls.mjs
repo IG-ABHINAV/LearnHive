@@ -47,12 +47,12 @@ export function galleryWalls({lite,saveData,onTexture,textures,signs}){
     textures.push(t);return t
   }
   const loading=new Map()
-  function print(root,side,k,y,dep,w,h,src,tile,title='',count=2){
+  function print(root,side,k,y,dep,w,h,src,tile,title='',count=2,preview=null){
     if(count>1&&(lite||saveData))src=src.replace('.webp','-lite.webp')
     if(!loading.has(count))loading.set(count,texture(backing(count)))
     if(!sheets.has(src)){
       const mat=new T.MeshBasicMaterial({map:loading.get(count),toneMapped:false})
-      sheets.set(src,{mat,pending:false})
+      sheets.set(src,{mat,preview,pending:false})
     }
     const page=sheets.get(src),geom=new T.PlaneGeometry(w,h)
     const uv=geom.attributes.uv
@@ -74,16 +74,20 @@ export function galleryWalls({lite,saveData,onTexture,textures,signs}){
       if(!studies.has(root))studies.set(root,[])
       studies.get(root).push(study)
     }
-    prints.push({root,page,src,bounds,center,
+    prints.push({root,page,src,preview,bounds,center,
       normal:new T.Vector3(0,0,1).applyQuaternion(image.quaternion)})
   }
-  function request(page,src){
-    if(page.pending||typeof Image==='undefined')return
-    page.pending=true
+  function request(page,src,preview=false){
+    if(!alive||typeof Image==='undefined'||page.complete)return
+    const flag=preview?'previewStarted':'pending'
+    if(page[flag])return
+    page[flag]=true
     const img=new Image()
     img.decoding='async'
     img.onload=()=>{
-      if(!alive)return
+      // A delayed preview must never overwrite the finished painting.
+      if(!alive||page.complete)return
+      if(!preview)page.complete=true
       let surface=img
       if((lite||saveData)&&img.height>1008){
         const c=document.createElement('canvas')
@@ -94,7 +98,10 @@ export function galleryWalls({lite,saveData,onTexture,textures,signs}){
       page.mat.map=texture(surface)
       onTexture()
     }
-    img.onerror=()=>{ /* Keep the rosette; never retry on each frame. */ }
+    img.onerror=()=>{
+      // Direct arrivals may have skipped the preview entirely.
+      if(!preview&&page.preview)request(page,page.preview,true)
+    }
     img.src=src
   }
   // Keep type within architecture: if the main lintel is cropped, select
@@ -125,8 +132,21 @@ export function galleryWalls({lite,saveData,onTexture,textures,signs}){
         if(plaque.visible)shown=true
       }
     }
-    for(const {root,page,src,bounds,center,normal} of prints){
+    for(const {root,page,src,preview,bounds,center,normal} of prints){
       if(page.pending||!root.visible||!frustum.intersectsBox(bounds))continue
+      // The two Sun Court lessons are visible through the arch. Only the
+      // tiny WebPs are needed across the atrium and at Save Data arrival.
+      if(preview){
+        if(here.id==='atrium'){
+          const eye=camera.position
+          const t=(8-eye.z)/(center.z-eye.z)
+          if(t>=0&&t<=1&&Math.abs(eye.x+t*(center.x-eye.x))<=1.55+t*.85)request(page,preview,true)
+        }else if(here.id==='garden'&&camera.position.z<center.z){
+          if(saveData&&camera.position.z<=11)request(page,preview,true)
+          else request(page,src)
+        }
+        continue
+      }
       // Don't request pictures for wings seen only through opaque partitions.
       if(root===atriumRoot){
         if(here.id!=='atrium')continue
