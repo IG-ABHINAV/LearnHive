@@ -275,7 +275,7 @@ export default function Explore(){
     {['real','software'].includes(mode)&&!third&&<div className="explore-target" aria-hidden="true"/>}
     <div className="explore-room" role="group" aria-label={room.title} aria-live="polite">
       {cue&&!map&&!entry&&<button className={'explore-visit'+(cue.kind==='inspect'?' explore-discovery':'')} onClick={()=>activate(cue)}>
-        <kbd>E</kbd> {cue.label}
+        <kbd className="explore-desktop-key" aria-hidden="true">E</kbd> <b className="explore-tap-cue" aria-hidden="true">Tap</b> {cue.label}
       </button>}
     </div>
     <div className="explore-controls">
@@ -306,13 +306,13 @@ export default function Explore(){
       {entry==='classroom'&&mode!=='map'&&<div className="explore-lenses" aria-label="Screening room views">
         {['Projector','Lens','Screen'].map((label,i)=><button className="explore-pill" aria-pressed={angle===3+i} onClick={()=>changeAngle(3+i)} key={label}>{label}</button>)}
       </div>}
-      {entry==='classroom'&&angle===5&&<button className="explore-visit explore-catalog" onClick={()=>visit('/catalog')}><kbd>E</kbd> Browse courses</button>}
+      {entry==='classroom'&&angle===5&&<button className="explore-visit explore-catalog" onClick={()=>visit('/catalog')}><kbd className="explore-desktop-key" aria-hidden="true">E</kbd> Browse courses</button>}
       {!journal&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
     </dialog>
     <dialog className="explore-help" onClose={()=>view.current?.focus()}>
       <span>FIELD GUIDE</span><h2>Walk the Hive</h2>
       <p>Use <strong>WASD</strong> or the arrow keys to walk, <strong>Shift</strong> to run, and drag or press <strong>J/L</strong> to turn. On touchscreens, move with the joystick and drag the scene to look.</p>
-      <p>Use <strong>Map</strong> to jump to a wing. Walk up to a door, object or screen and press <strong>E</strong> or tap the prompt up top. Press <strong>V</strong> to switch camera views.</p>
+      <p>Use <strong>Map</strong> to jump to a wing. Walk up to a door, object or screen and <strong>tap the action button</strong> near the top. With a keyboard, press <strong>E</strong>. Use the camera button or <strong>V</strong> to switch views.</p>
       <p>Campus guide: <a href="/explore/character-license.txt" target="_blank" rel="noreferrer">Microsoft Rocketbox · adapted by Rohit Biradar, MIT</a>. Backup: <a href={asset} target="_blank" rel="noreferrer">Male Adventurer by manoeldarochadeoliveira</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Optimized for LearnHive. Library bookcase: <a href="https://sketchfab.com/3d-models/antique-wooden-bookcase-game-model-75aa9519195647d99cf1e2d4863dbe87" target="_blank" rel="noreferrer">Lorenzo Drago</a>, CC BY 4.0; textures resized. Poly Haven: <a href="https://polyhaven.com/a/potted_plant_04" target="_blank" rel="noreferrer">Potted Plant 04, James Ray Cock</a> and <a href="https://polyhaven.com/a/planter_pot_clay" target="_blank" rel="noreferrer">Planter Pot Clay, Amal Kumar</a> (CC0).</p>
       <button className="explore-pill" onClick={()=>{reset();document.querySelector('.explore-help:not(.explore-note)').close()}}>Return to spawn</button>{' '}
       <form method="dialog" style={{display:'inline'}}><button autoFocus className="explore-pill">Resume</button></form>

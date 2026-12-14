@@ -72,3 +72,14 @@
 @media(min-aspect-ratio:1/1) and (max-height:900px){.explore-book>span,.explore-book h2{display:none}.explore-book p{font-size:.75rem;margin:0 0 .25rem}}
 @media(min-aspect-ratio:1/1) and (max-height:645px){.explore-book p{display:none}.explore-help.explore-book{padding:.4rem}}
 @media(max-width:355px){.explore-help.explore-book{width:96%;padding:.5rem}.explore-book .explore-pill{font-size:.73rem;padding-inline:.3rem}.explore-controls{inset-inline:.4rem}.explore-joystick{width:76px;height:76px}}
+
+/* The walk gesture layer and its native action button are siblings. */
+.explore-visit,.explore-top .explore-pill,.explore-actions .explore-pill{touch-action:manipulation}
+.explore-tap-cue{display:none}
+@media (pointer:coarse),(max-width:650px){
+ .explore-visit .explore-desktop-key{display:none}
+ .explore-room{inset-inline:max(.75rem,env(safe-area-inset-left)) max(.75rem,env(safe-area-inset-right));transform:none;width:auto;max-width:none;text-align:center}
+ .explore-room .explore-visit{min-width:48px;min-height:48px;padding:.52rem .86rem;text-wrap:balance;background:#2e2019;border-color:#f3cc88}
+ .explore-tap-cue{display:inline-block;flex:none;padding:.24em .42em;border-radius:.24rem;background:#f6d79a;color:#352015;font-size:.73rem}
+ .explore-book .explore-catalog{min-height:48px;padding-inline:.62rem}
+}
