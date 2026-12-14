@@ -1,0 +1,30 @@
+.explore-help.cj-dialog {
+  width:min(34rem,94vw);
+  box-sizing:border-box;
+  padding:clamp(.75rem,3vw,1.3rem);
+  color:#ffe7bc;
+  background:linear-gradient(155deg,#492b1ff5,#211b16fa);
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.cj-dialog form[method=dialog] {margin:0 0 .6rem;display:flex;justify-content:flex-end}
+.cj-dialog .cj h2 {font:600 clamp(1.55rem,5vw,2rem)/1.08 Georgia,serif;color:#ffe4ac;margin-bottom:.65rem}
+.cj h3 {color:#ffdf9c;font:600 1.26rem/1.18 Georgia,serif;margin:.85rem 0 .5rem}
+.cj p,.cj details,.cj label,.cj-quiz span {font-size:.94rem;display:block;line-height:1.5;margin:.58rem 0}
+.cj summary {min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.cj :is(select,input,button) {font:inherit;font-size:.9rem;min-height:44px;max-width:100%;box-sizing:border-box;cursor:pointer;border:1px solid #bc905e;border-radius:.42rem;padding:.55rem .7rem}
+.cj :is(select,input) {width:100%;display:block;background:#ffefd3;color:#2c2118;margin:.32rem 0 .55rem}
+.cj input[type=text] {cursor:text;font-size:1rem}
+.cj input[type=range] {padding:0;margin-block:0;accent-color:#ffc572;background:none}
+.cj button {background:#583c2b;color:#fff2d7;font-weight:650}
+.cj button:is(:hover,[aria-pressed=true]) {background:#ffcf87;color:#351f13}
+.cj :is(button,input,select,summary):focus-visible {outline:3px solid #ffe5a4;outline-offset:3px}
+.cj :is(nav,.cj-actions,.cj-stamps) {display:flex;gap:.4rem;flex-wrap:wrap;margin:.55rem 0;align-items:center}
+.cj nav button {flex:1 0 auto}
+.cj-stamps {list-style:none;padding:0}
+.cj-stamps button {color:#bbead7;border:3px double #94caaf;background:#20372c}
+.cj-dial svg {width:min(100%,15rem,38vh);display:block;margin:1rem auto 0}
+.cj-hand {transform-origin:110px 104px}
+.cj-quiz {border-top:1px dashed #c68c5f;margin-top:1rem;padding-top:.35rem}
+@media (prefers-reduced-motion:no-preference){.cj-hand {transition:transform .24s ease-out}}
+.explore-minimap .explore-notelink {min-height:44px}

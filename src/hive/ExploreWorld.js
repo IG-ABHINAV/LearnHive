@@ -583,6 +583,13 @@ export function makeCampus(lite,{gpu=false,high=false,onTexture=()=>{},onWarm=()
       set(true,fluted,sector.color,x,.39,z,.23,.58,.23)
       set(true,oct,ivoryTile,x,.72,z,.36,.105,.36)
       if(sector.id==='garden'){
+        // An engraved brass dial around the Quiet Bell, below the original
+        // bell foot. Reuse the shelf boxes and cylinders in both renderers.
+        round(gold,x,.778,z,.335,.01,.335)
+        for(let j=0;j<12;j++){
+          const a=j*Math.PI/6
+          decor(wood,x+.27*Math.sin(a),.786,z+.27*Math.cos(a),.014,.007,j%3?.053:.096,a)
+        }
         round(wood,x,.793,z,.191,.038,.191)
         round(gold,x,.83,z,.175,.04,.175)
         set(true,sphere,'#dfa644',x,.842,z,.15,.145,.15)

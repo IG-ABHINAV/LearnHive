@@ -4,6 +4,7 @@ import {cells,sectors,obstacles,discoveries,campusEntry,sectorAt,movePlayer,step
 import {readGraphicsPreference,initialGraphics} from './graphicsPolicy.mjs'
 import {aimedStudy} from './printStudies.mjs'
 import './hive-explore.css'
+import CampusJournal from './CampusJournal.mjs'
 
 function Illustration({art}){
   if(!art.count)return <img className="explore-art" src={art.src} alt={art.title}/>
@@ -127,7 +128,22 @@ export default function Explore(){
     lastVisit={key:location.key,p:{...g.player,yaw:g.yaw},pitch:g.pitch,seen:[...seenRef.current]}
     navigate(path,{state:{fromExplore:true}})
   }
+  const journal=['dial','desk','passport'].includes(entry)
+  function focusWing(page){
+    const here=sectorAt(g.player.x,g.player.z).id
+    if(page==='dial'&&here!=='garden')enter('garden')
+    if(page==='desk'&&here!=='library')enter('library')
+    g.focus=page==='desk'&&mode!=='map'?1:null
+    g.wake()
+  }
+  function openJournal(page){
+    releaseInputs()
+    setMap(false)
+    focusWing(page)
+    setEntry(page)
+  }
   function activate(cue){
+    if(cue.kind==='dial')openJournal('dial')
     if(cue.kind==='door')enter(cue.id)
     if(cue.kind==='art')setEntry(cue.id)
     if(cue.kind==='inspect')inspect(cue.id)
@@ -228,7 +244,8 @@ export default function Explore(){
   const room=sectors.find(s=>s.id===state.id)
   const fallback=cueAt(state.p)
   const study=(mode==='real'||mode==='software')&&aimedStudy(g.studies?.[room.id],state.p)
-  const cue=study&&fallback?.kind!=='door'?{kind:'art',id:study,label:study.title}:fallback
+  const cue=study&&fallback?.kind!=='door'?{kind:'art',id:study,label:study.title}:fallback ??
+    (room.id==='garden'?{kind:'dial',label:'Turn the sundial'}:null)
   return <main className="explore-world" data-mode={mode} data-focus={isLens?'reading':'walk'} tabIndex={-1} ref={view} aria-label="Explore the Terracotta Hive">
     <div className="explore-view" onPointerDown={dragStart} onPointerMove={drag} onPointerUp={dragEnd} onPointerCancel={dragEnd} onLostPointerCapture={dragEnd}>
       {!['real','software'].includes(mode)&&<div className="explore-atlas">
@@ -248,6 +265,9 @@ export default function Explore(){
       <p>{cells.filter(s=>state.seen.has(s.id)).length} of {cells.length} wings visited</p>
       <p>{found.length} of 4 field notes found</p>
       <div className="explore-destinations">{cells.map(s=><button className="explore-dest" key={s.id} onClick={()=>enter(s.id)}>{s.title}</button>)}</div>
+      <button className="explore-notelink" onClick={()=>openJournal('dial')}>Sun Court sundial</button>
+      <button className="explore-notelink" onClick={()=>openJournal('desk')}>Course previews at the desk</button>
+      <button className="explore-notelink" onClick={()=>openJournal('passport')}>Campus passport</button>
       {mode!=='map'&&<button className="explore-notelink" onClick={peekDesk}>View reading desk</button>}
       {mode!=='map'&&<button className="explore-notelink" onClick={()=>{setMap(false);changeAngle(3);setEntry('classroom')}}>View film projector</button>}
       {found.map(id=><button key={id} className="explore-notelink" onClick={()=>inspect(id)}>{discoveries[id].title}</button>)}
@@ -270,10 +290,16 @@ export default function Explore(){
         <button className="explore-pill" onClick={()=>document.querySelector('.explore-help:not(.explore-note)').showModal()}>Controls</button>
       </div>
     </div>
-    <dialog className={'explore-help explore-note'+(isLens?' explore-book':'')} aria-label={artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
+    <dialog className={'explore-help explore-note'+(isLens?' explore-book':journal?' cj-dialog':'')} aria-label={journal?'Campus journal':artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
       onKeyDown={e=>{if(e.code==='KeyE'&&!e.repeat&&entry==='classroom'&&angle===5){e.preventDefault();visit('/catalog')}}}>
-      {artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
-       entry&&<><span>FIELD NOTE · {found.length} / 4</span><h2>{discoveries[entry].title}</h2><p>{discoveries[entry].note}</p></>}
+      {journal&&<>
+        <form method="dialog"><button className="explore-pill">Back to campus</button></form>
+        <CampusJournal start={entry} visit={visit} focusWing={focusWing}/>
+      </>}
+      {!journal&&(artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
+       entry&&<><span>FIELD NOTE · {found.length} / 4</span><h2>{discoveries[entry].title}</h2><p>{discoveries[entry].note}</p></>)}
+      {entry==='garden'&&<button className="explore-pill" onClick={()=>openJournal('dial')}>Turn the sundial</button>}
+      {entry==='library'&&<button className="explore-pill" onClick={()=>openJournal('desk')}>Course previews</button>}
       {entry==='library'&&mode!=='map'&&<div className="explore-lenses" aria-label="Book views">
         {['Cover','Pages','Spine'].map((label,i)=><button className="explore-pill" aria-pressed={angle===i} onClick={()=>changeAngle(i)} key={label}>{label}</button>)}
       </div>}
@@ -281,7 +307,7 @@ export default function Explore(){
         {['Projector','Lens','Screen'].map((label,i)=><button className="explore-pill" aria-pressed={angle===3+i} onClick={()=>changeAngle(3+i)} key={label}>{label}</button>)}
       </div>}
       {entry==='classroom'&&angle===5&&<button className="explore-visit explore-catalog" onClick={()=>visit('/catalog')}><kbd>E</kbd> Browse courses</button>}
-      <form method="dialog"><button className="explore-pill">Keep exploring</button></form>
+      {!journal&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
     </dialog>
     <dialog className="explore-help" onClose={()=>view.current?.focus()}>
       <span>FIELD GUIDE</span><h2>Walk the Hive</h2>
