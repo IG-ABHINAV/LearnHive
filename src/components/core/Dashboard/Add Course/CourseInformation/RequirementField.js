@@ -1,3 +1,4 @@
+import { courseList } from "./courseList"
 import React, { useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { useState } from 'react'
@@ -16,7 +17,7 @@ const RequirementField = ({
     useEffect(() => { 
       if(editCourse){
         // console.log("In requirements field, 1st render, editCourse=true course is",course)
-        setRequirementsList(JSON.parse(course?.instructions));
+        setRequirementsList(courseList(course?.instructions));
       }
       register(name, {required:true, validate: (value)=> value.length > 0 })
       

@@ -1,0 +1,48 @@
+.lh-clay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  background: #98481f;
+  pointer-events: none;
+  user-select: none;
+}
+.lh-clay:not([data-lite]) .lh-clay-grain { mix-blend-mode: overlay; opacity: .81; }
+.lh-clay:not([data-lite]) .lh-clay-rays { mix-blend-mode: screen; }
+@media (max-width: 899px) {
+  .lh-clay:not([data-lite]) .lh-clay-grain { opacity: .58; }
+}
+.lh-clay[data-inside="true"] .lh-clay-front { opacity: 0; }
+/* Follow the projected aperture, never a percentage-based hit box. The
+   front balustrade and masonry block clicks into rooms hidden behind them. */
+.lh-clay-opening {
+  pointer-events: fill;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lh-clay[data-inside="false"] .lh-clay-stairs :is(path, polyline, polygon),
+.lh-clay[data-inside="false"] .lh-clay-front > :is(path, use) {
+  pointer-events: visiblePainted;
+}
+@media (hover: hover) {
+  .lh-clay-opening:hover {
+    fill: #ffe09c;
+    fill-opacity: .08;
+    stroke: #ffd78e;
+    stroke-width: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lh-clay:not([data-still]) .lh-clay-camera {
+    transition: transform 760ms cubic-bezier(.25, .73, .22, 1);
+  }
+  .lh-clay:not([data-still]) .lh-clay-front {
+    transition: opacity 320ms ease-out 250ms;
+  }
+  .lh-clay:not([data-still])[data-inside="true"] .lh-clay-front {
+    transition-delay: 0ms;
+  }
+}

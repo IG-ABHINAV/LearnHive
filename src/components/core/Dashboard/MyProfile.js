@@ -1,123 +1,42 @@
-import React from 'react'
 import { useSelector } from "react-redux"
-import { useNavigate } from 'react-router-dom'
-import { RiEditBoxLine } from "react-icons/ri"
+import { Link } from "react-router-dom"
+import { FiEdit2 } from "react-icons/fi"
 import { formattedDate } from "../../../utils/dateFormatter"
-import IconBtn from "../../common/IconBtn"
-const MyProfile = () => {
-    const {user} = useSelector((state)=> state.profile)
-    const navigate = useNavigate();
-    
+
+export default function MyProfile() {
+  const { user } = useSelector(state => state.profile)
+  const details = user?.additionalDetails
+  const dob = details?.dateOfBirth?.split?.("T")[0]
+  const birthDate = dob && !Number.isNaN(Date.parse(dob)) ? formattedDate(dob + "T12:00:00") : null
+  const fields = [
+    ["First name", user?.firstName], ["Last name", user?.lastName], ["Email", user?.email],
+    ["Phone number", details?.contactNumber], ["Gender", details?.gender], ["Date of birth", birthDate],
+  ]
   return (
     <>
-    <h1 className="mb-14 text-3xl font-medium text-richblack-5">
-      My Profile
-    </h1>
-    <div className="flex items-center justify-between rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-8 px-12">
-      <div className="flex items-center gap-x-4">
-        <img
-          src={user?.image}
-          alt={`profile-${user?.firstName}`}
-          className="aspect-square w-[78px] rounded-full object-cover"
-        />
-        <div className="space-y-1">
-          <p className="text-lg font-semibold text-richblack-5">
-            {user?.firstName + " " + user?.lastName}
-          </p>
-          <p className="text-sm text-richblack-300">{user?.email}</p>
+      <header className="lh-desk-title">
+        <h1>My profile</h1>
+        <Link className="lh-clay" to="/dashboard/settings"><FiEdit2 size={15} /> Edit profile</Link>
+      </header>
+      <div className="lh-profile-heading">
+        {user?.image && <img src={user.image} alt="" />}
+        <div>
+          <p className="lh-engraving">{user?.accountType}</p>
+          <h2>{[user?.firstName, user?.lastName].filter(Boolean).join(" ")}</h2>
         </div>
       </div>
-      <IconBtn
-        text="Edit"
-        onclick={() => {
-          navigate("/dashboard/settings")
-        }}
-      >
-        <RiEditBoxLine />
-      </IconBtn>
-    </div>
-    <div className="my-10 flex flex-col gap-y-10 rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-8 px-12">
-      <div className="flex w-full items-center justify-between">
-        <p className="text-lg font-semibold text-richblack-5">About</p>
-        <IconBtn
-          text="Edit"
-          onclick={() => {
-            navigate("/dashboard/settings")
-          }}
-        >
-          <RiEditBoxLine />
-        </IconBtn>
-      </div>
-      <p
-        className={`${
-          user?.additionalDetails?.about
-            ? "text-richblack-5"
-            : "text-richblack-400"
-        } text-sm font-medium`}
-      >
-        {user?.additionalDetails?.about ?? "Write Something About Yourself"}
-      </p>
-    </div>
-    <div className="my-10 flex flex-col gap-y-10 rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-8 px-12">
-      <div className="flex w-full items-center justify-between">
-        <p className="text-lg font-semibold text-richblack-5">
-          Personal Details
-        </p>
-        <IconBtn
-          text="Edit"
-          onclick={() => {
-            navigate("/dashboard/settings")
-          }}
-        >
-          <RiEditBoxLine />
-        </IconBtn>
-      </div>
-      <div className="flex max-w-[500px] justify-between">
-        <div className="flex flex-col gap-y-5">
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">First Name</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {user?.firstName}
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">Email</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {user?.email}
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">Gender</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {user?.additionalDetails?.gender ?? "Add Gender"}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-y-5">
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">Last Name</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {user?.lastName}
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">Phone Number</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {user?.additionalDetails?.contactNumber ?? "Add Contact Number"}
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-sm text-richblack-600">Date Of Birth</p>
-            <p className="text-sm font-medium text-richblack-5">
-              {formattedDate(user?.additionalDetails?.dateOfBirth) ??
-                "Add Date Of Birth"}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </>
+      <section className="lh-desk-section">
+        <h2>About</h2>
+        <p>{details?.about || "Edit your profile to introduce yourself."}</p>
+      </section>
+      <section className="lh-desk-section">
+        <h2>Personal details</h2>
+        <dl className="lh-profile-fields">
+          {fields.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value || "Not provided"}</dd></div>
+          ))}
+        </dl>
+      </section>
+    </>
   )
 }
-
-export default MyProfile

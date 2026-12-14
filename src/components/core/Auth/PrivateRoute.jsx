@@ -1,16 +1,10 @@
-import React from 'react'
-import { useSelector } from 'react-redux'
-import { Navigate } from 'react-router-dom';
+import { useSelector } from "react-redux"
+import { Navigate, useLocation } from "react-router-dom"
 
-const PrivateRoute = ({children}) => {
-
-    const {token} = useSelector((state) => state.auth);
-
-    if(token !== null)
-        return children
-    else
-        return <Navigate to="/login" />
-
+export default function PrivateRoute({ children }) {
+  const token = useSelector(state => state.auth.token)
+  const { pathname, search, hash } = useLocation()
+  return token !== null
+    ? children
+    : <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
 }
-
-export default PrivateRoute

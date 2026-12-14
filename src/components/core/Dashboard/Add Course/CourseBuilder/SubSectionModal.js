@@ -1,5 +1,5 @@
 import React from 'react'
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "react-hot-toast"
 import { RxCross2 } from "react-icons/rx"
@@ -29,6 +29,12 @@ const SubSectionModal = ({
         getValues
     }= useForm()
 
+    const dialog = useRef(null)
+    useEffect(() => {
+      const node = dialog.current
+      node.showModal()
+      return () => node.close()
+    }, [])
     const dispatch = useDispatch()
     const [loading, setLoading] = useState(false)
     const { token } = useSelector((state) => state.auth)
@@ -122,14 +128,15 @@ const SubSectionModal = ({
     setLoading(false)
   }
   return (
-    <div className="fixed inset-0 z-[1000] !mt-0 grid h-screen w-screen place-items-center overflow-auto bg-white bg-opacity-10 backdrop-blur-sm">
-      <div className="my-10 w-11/12 max-w-[700px] rounded-lg border border-richblack-400 bg-richblack-800">
+    <dialog ref={dialog} className="lh-dialog lh-lecture" aria-label="Lecture"
+      onCancel={event => { event.preventDefault(); if (!loading) setModalData(null) }}>
+      <div>
         {/* Modal Header */}
         <div className="flex items-center justify-between rounded-t-lg bg-richblack-700 p-5">
           <p className="text-xl font-semibold text-richblack-5">
             {view && "Viewing"} {add && "Adding"} {edit && "Editing"} Lecture
           </p>
-          <button onClick={() => (!loading ? setModalData(null) : {})}>
+          <button type="button" aria-label="Close lecture" disabled={loading} onClick={() => setModalData(null)}>
             <RxCross2 className="text-2xl text-richblack-5" />
           </button>
         </div>
@@ -196,7 +203,7 @@ const SubSectionModal = ({
           )}
         </form>
       </div>
-    </div>
+    </dialog>
   )
 }
 

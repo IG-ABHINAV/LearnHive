@@ -195,11 +195,15 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
 
   try {
     const user = await User.findById(userId);
-    await mailSender(
+    const receipt = await mailSender(
       user.email,
       `Payment Received`,
       paymentSuccessEmail(`${user.firstName}`, amount / 100, orderId, paymentId)
     );
+    if (!receipt) {
+      return res.status(502).json({ success: false, message: "Receipt delivery failed" });
+    }
+    return res.status(200).json({ success: true, message: "Receipt sent" });
   } catch (error) {
     console.log("error in sending mail", error);
     return res

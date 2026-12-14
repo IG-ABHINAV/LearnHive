@@ -1,149 +1,65 @@
-import React from 'react'
 import { useEffect, useState } from "react"
 import { useSelector } from "react-redux"
 import { Link } from "react-router-dom"
-
 import { fetchInstructorCourses } from "../../../services/operations/courseDetailsAPI"
 import { getInstructorData } from "../../../services/operations/profileAPI"
 import InstructorChart from "./InstructorDashboard/InstructorChart"
 
-const Instructor = () => {
-  const { token } = useSelector((state) => state.auth)
-  const { user } = useSelector((state) => state.profile)
-  const [loading, setLoading] = useState(false)
-  const [instructorData, setInstructorData] = useState(null)
-  const [courses, setCourses] = useState([])
+export default function Instructor() {
+  const { token } = useSelector(state => state.auth)
+  const { user } = useSelector(state => state.profile)
+  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState(null)
+  const [courses, setCourses] = useState(null)
 
   useEffect(() => {
-    (async ()=> {
-      setLoading(true);
-
-      const instructorApiData = await getInstructorData(token)
-      const result = await fetchInstructorCourses(token)
-      
-      if (instructorApiData.length) {
-        setInstructorData(instructorApiData)
-      }
-      if (result) {
-        setCourses(result)
-      }
+    let current = true
+    Promise.allSettled([getInstructorData(token), fetchInstructorCourses(token)]).then(([report, list]) => {
+      if (!current) return
+      setData(Array.isArray(report.value) ? report.value : null)
+      setCourses(Array.isArray(list.value) ? list.value : null)
       setLoading(false)
-    })()
-  }, [])
+    })
+    return () => { current = false }
+  }, [token])
 
-  const totalAmount = instructorData?.reduce(
-    (acc, curr) => acc + curr.totalAmountGenerated,
-    0
-  )
+  const total = key => data?.reduce((sum, item) => sum + (Number(item[key]) || 0), 0)
+  const income = total("totalAmountGenerated")
+  const students = total("totalStudentsEnrolled")
 
-  const totalStudents = instructorData?.reduce(
-    (acc, curr) => acc + curr.totalStudentsEnrolled,
-    0
-  )
-  
   return (
-    <div>
-    <div className="space-y-2">
-      <h1 className="text-2xl font-bold text-richblack-5">
-        Hi {user?.firstName} 👋
-      </h1>
-      <p className="font-medium text-richblack-200">
-        Let's start something new
-      </p>
-    </div>
-    {
-      loading ? (
-      <div className="spinner"></div>
-    ) : courses.length > 0 ? (
-      <div>
-        <div className="my-4 flex h-[450px] space-x-4">
-          {/* Render chart / graph */}
-          {totalAmount > 0 || totalStudents > 0 ? (
-            <InstructorChart courses={instructorData} />
-          ) : (
-            <div className="flex-1 rounded-md bg-richblack-800 p-6">
-              <p className="text-lg font-bold text-richblack-5">Visualize</p>
-              <p className="mt-4 text-xl font-medium text-richblack-50">
-                Not Enough Data To Visualize
-              </p>
+    <section>
+      <header className="lh-desk-title">
+        <h1>Teaching studio</h1>
+        <Link className="lh-clay" to="/dashboard/add-course">Add course</Link>
+      </header>
+      {loading ? <p role="status">Loading your courses…</p>
+        : !courses ? <p role="alert">Couldn’t load your courses. Reopen this workspace to try again.</p>
+        : courses.length === 0 ? <p>You haven’t created any courses yet, {user?.firstName || "instructor"}.</p>
+        : <>
+          <dl className="lh-metrics">
+            <div><dt>Courses</dt><dd>{courses.length}</dd></div>
+            <div><dt>Students</dt><dd>{students ?? "—"}</dd></div>
+            <div><dt>Income</dt><dd>{data ? "₹" + income.toLocaleString("en-IN") : "—"}</dd></div>
+          </dl>
+          {income > 0 || students > 0
+            ? <InstructorChart courses={data} />
+            : <p>{data ? "Your chart will appear once students enrol." : "Course statistics are unavailable."}</p>}
+          <section className="lh-desk-section">
+            <div className="lh-desk-title">
+              <h2>Your courses</h2>
+              <Link className="lh-soft" to="/dashboard/my-courses">View all</Link>
             </div>
-          )}
-          {/* Total Statistics */}
-          <div className="flex min-w-[250px] flex-col rounded-md bg-richblack-800 p-6">
-            <p className="text-lg font-bold text-richblack-5">Statistics</p>
-            <div className="mt-4 space-y-4">
-              <div>
-                <p className="text-lg text-richblack-200">Total Courses</p>
-                <p className="text-3xl font-semibold text-richblack-50">
-                  {courses.length}
-                </p>
-              </div>
-              <div>
-                <p className="text-lg text-richblack-200">Total Students</p>
-                <p className="text-3xl font-semibold text-richblack-50">
-                  {totalStudents}
-                </p>
-              </div>
-              <div>
-                <p className="text-lg text-richblack-200">Total Income</p>
-                <p className="text-3xl font-semibold text-richblack-50">
-                  Rs. {totalAmount}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-md bg-richblack-800 p-6">
-          {/* Render 3 courses */}
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-bold text-richblack-5">Your Courses</p>
-            <Link to="/dashboard/my-courses">
-              <p className="text-xs font-semibold text-yellow-50">View All</p>
-            </Link>
-          </div>
-          <div className="my-4 flex items-start space-x-6">
-            {courses.slice(0, 3).map((course) => (
-              <div key={course._id} className="w-1/3">
-                <img
-                  src={course.thumbnail}
-                  alt={course.courseName}
-                  className="h-[201px] w-full rounded-md object-cover"
-                />
-                <div className="mt-3 w-full">
-                  <p className="text-sm font-medium text-richblack-50">
-                    {course.courseName}
-                  </p>
-                  <div className="mt-1 flex items-center space-x-2">
-                    <p className="text-xs font-medium text-richblack-300">
-                      {course.studentsEnrolled.length} students
-                    </p>
-                    <p className="text-xs font-medium text-richblack-300">
-                      |
-                    </p>
-                    <p className="text-xs font-medium text-richblack-300">
-                      Rs. {course.price}
-                    </p>
-                  </div>
+            {courses.slice(0, 3).map(course => (
+              <div key={course._id} className="lh-course-preview">
+                <img src={course.thumbnail} alt="" />
+                <div><strong>{course.courseName}</strong>
+                  <p>{course.studentsEnrolled?.length ?? 0} students · ₹{course.price}</p>
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </div>
-    ) : (
-      <div className="mt-20 rounded-md bg-richblack-800 p-6 py-20">
-        <p className="text-center text-2xl font-bold text-richblack-5">
-          You have not created any courses yet
-        </p>
-        <Link to="/dashboard/add-course">
-          <p className="mt-1 text-center text-lg font-semibold text-yellow-50">
-            Create a course
-          </p>
-        </Link>
-      </div>
-    )}
-  </div>
+          </section>
+        </>}
+    </section>
   )
 }
-
-export default Instructor

@@ -1,3 +1,4 @@
+import { courseList } from "./courseList"
 import React from 'react'
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form'
@@ -39,7 +40,7 @@ const CourseInformationForm = () => {
 
         const categories = await fetchCourseCategories()
         // console.log("categories respnse is",categories)
-        if (categories.length > 0) {
+        if (categories?.length > 0) {
             // console.log("categories", categories)
             setCourseCategories(categories)
           }
@@ -50,30 +51,35 @@ const CourseInformationForm = () => {
     if (editCourse) {
         // console.log("data populated", editCourse)
         setValue("courseTitle", course.courseName)
-        setValue("courseShortDesc", course.description)
+        setValue("courseShortDesc", course.description ?? course.courseDescription ?? "")
         setValue("coursePrice", course.price)
-        setValue("courseTags", course.tags)
+        setValue("courseTags", courseList(course.tags))
         setValue("courseBenefits", course.whatWillYouLearn)
-        setValue("courseCategory", course.category)
-        setValue("courseRequirements", course.instructions)
+        setValue("courseCategory", course.category?._id ?? course.category ?? "")
+        setValue("courseRequirements", courseList(course.instructions))
         setValue("courseImage", course.thumbnail)
       }
       getCategories()
       
     }, [])
     
+    useEffect(() => {
+      if (editCourse && courseCategories.length) {
+        setValue("courseCategory", course.category?._id ?? course.category ?? "")
+      }
+    }, [courseCategories, course, editCourse, setValue])
+
     const isFormUpdated = () => {
         const currentValues = getValues();
 
         if(
             currentValues.courseTitle !== course.courseName ||
-            currentValues.courseShortDesc !== course.courseDescription ||
-            currentValues.coursePrice !== course.price ||
-            currentValues.courseTags.toString() !== course.tags.toString() ||
+            currentValues.courseShortDesc !== (course.description ?? course.courseDescription ?? "") ||
+            currentValues.coursePrice !== Number(course.price) ||
+            JSON.stringify(currentValues.courseTags) !== JSON.stringify(courseList(course.tags)) ||
             currentValues.courseBenefits !== course.whatWillYouLearn ||
-            currentValues.courseCategory._id !== course.category._id ||
-            currentValues.courseRequirements.toString() !==
-            course.instructions.toString() ||
+            currentValues.courseCategory !== (course.category?._id ?? course.category) ||
+            JSON.stringify(currentValues.courseRequirements) !== JSON.stringify(courseList(course.instructions)) ||
             currentValues.courseImage !== course.thumbnail
         ) {return true}
         return false
@@ -90,24 +96,23 @@ const CourseInformationForm = () => {
                 if (currentValues.courseTitle !== course.courseName) {
                 formData.append("courseName", data.courseTitle)
                 }
-                if (currentValues.courseShortDesc !== course.courseDescription) {
+                if (currentValues.courseShortDesc !== (course.description ?? course.courseDescription ?? "")) {
                 formData.append("description", data.courseShortDesc)
                 }
-                if (currentValues.coursePrice !== course.price) {
+                if (currentValues.coursePrice !== Number(course.price)) {
                 formData.append("price", data.coursePrice)
                 }
-                if (currentValues.courseTags.toString() !== course.tags.toString()) {
+                if (JSON.stringify(currentValues.courseTags) !== JSON.stringify(courseList(course.tags))) {
                 formData.append("tags", JSON.stringify(data.courseTags))
                 }
                 if (currentValues.courseBenefits !== course.whatWillYouLearn) {
                 formData.append("whatWillYouLearn", data.courseBenefits)
                 }
-                if (currentValues.courseCategory._id !== course.category._id) {
+                if (currentValues.courseCategory !== (course.category?._id ?? course.category)) {
                 formData.append("category", data.courseCategory)
                 }
                 if (
-                currentValues.courseRequirements.toString() !==
-                course.instructions.toString()
+                JSON.stringify(currentValues.courseRequirements) !== JSON.stringify(courseList(course.instructions))
                 ) {
                 formData.append(
                     "instructions",
@@ -200,7 +205,7 @@ const CourseInformationForm = () => {
         </label>
         <div className="relative">
           <input
-            id="coursePrice"
+            id="coursePrice" inputMode="decimal"
             placeholder="Enter Course Price"
             {...register("coursePrice", {
               required: true,
@@ -233,7 +238,6 @@ const CourseInformationForm = () => {
             className='form-style w-full'>
                 <option value="" disabled>Choose a category</option>
                 {
-                    !loading && 
                     courseCategories.map((category, index) => (
                         <option value={category?._id} key={index}>
                             {category?.name}
@@ -298,7 +302,7 @@ const CourseInformationForm = () => {
 
       <div className='flex justify-end gap-2'>
         {editCourse && (
-            <button 
+            <button type="button"
             onClick={()=> dispatch(setStep(2))}
             disabled={loading}
             className={`flex cursor-pointer items-center gap-x-2 rounded-md bg-richblack-300 py-[8px] px-[20px] font-semibold text-richblack-900`}

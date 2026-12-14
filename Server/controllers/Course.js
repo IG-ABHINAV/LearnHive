@@ -75,14 +75,23 @@ exports.createCourse = async (req,res) => {
 
 exports.showAllCourses = async (req,res) => {
     try {
-        const allCourses = Course.find({}, {
-            courseName: true,
-            price: true,
-            thumbnail: true,
-            instructor: true,
-            ratingAndReviews: true,
-            studentsEnroled: true,
-        }).populate("instructor").exec();
+        // Published courses and legacy records that predate the status field.
+        const allCourses = await Course.find(
+            { $or: [{ status: "Published" }, { status: { $exists: false } }] },
+            {
+                courseName: true,
+                description: true,
+                price: true,
+                thumbnail: true,
+                category: true,
+                instructor: true,
+                ratingAndReviews: true,
+                status: true,
+            }
+        )
+            .populate("instructor", "firstName lastName -_id")
+            .populate("ratingAndReviews", "rating -_id")
+            .exec();
 
         return res.status(200).json({
             success:true,

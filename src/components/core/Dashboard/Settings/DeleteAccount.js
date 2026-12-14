@@ -1,48 +1,41 @@
+import { useState } from "react"
 import { FiTrash2 } from "react-icons/fi"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
-
 import { deleteProfile } from "../../../../services/operations/SettingsAPI"
+import ActionDialog from "../ActionDialog"
 
 export default function DeleteAccount() {
-  const { token } = useSelector((state) => state.auth)
+  const { token } = useSelector(state => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
 
-  async function handleDeleteAccount() {
+  async function remove() {
+    if (busy) return
+    setBusy(true)
     try {
-      dispatch(deleteProfile(token, navigate))
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+      await dispatch(deleteProfile(token, navigate))
+    } finally {
+      setBusy(false)
+      setConfirm(false)
     }
   }
 
   return (
-    <>
-      <div className="my-10 flex flex-row gap-x-5 rounded-md border-[1px] border-pink-700 bg-pink-900 p-8 px-12">
-        <div className="flex aspect-square h-14 w-14 items-center justify-center rounded-full bg-pink-700">
-          <FiTrash2 className="text-3xl text-pink-200" />
-        </div>
-        <div className="flex flex-col space-y-2">
-          <h2 className="text-lg font-semibold text-richblack-5">
-            Delete Account
-          </h2>
-          <div className="w-3/5 text-pink-25">
-            <p>Would you like to delete account?</p>
-            <p>
-              This account may contain Paid Courses. Deleting your account is
-              permanent and will remove all the contain associated with it.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="w-fit cursor-pointer italic text-pink-300"
-            onClick={handleDeleteAccount}
-          >
-            I want to delete my account.
-          </button>
-        </div>
-      </div>
-    </>
+    <section className="lh-desk-section">
+      <h2>Delete account</h2>
+      <p>This permanently removes your account and access to your courses, including paid courses.</p>
+      <button className="lh-danger" type="button" onClick={() => setConfirm(true)}><FiTrash2 /> Delete account</button>
+      {confirm && <ActionDialog busy={busy} modalData={{
+        text1: "Permanently delete your account?",
+        text2: "You’ll lose your LearnHive profile and course access. This can’t be undone.",
+        btn1Text: "Delete account",
+        btn2Text: "Cancel",
+        btn1Handler: remove,
+        btn2Handler: () => setConfirm(false),
+      }} />}
+    </section>
   )
 }

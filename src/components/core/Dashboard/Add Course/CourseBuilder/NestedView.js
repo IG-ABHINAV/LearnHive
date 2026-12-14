@@ -12,7 +12,7 @@ import {
   deleteSubSection,
 } from "../../../../../services/operations/courseDetailsAPI"
 import { setCourse } from "../../../../../slices/courseSlice"
-import ConfirmationModal from "../../../../common/ConfirmationModal"
+import ConfirmationModal from "../../ActionDialog"
 import SubSectionModal from "./SubSectionModal"
 
 const NestedView = ({handleChangeEditSectionName}) => {
@@ -67,7 +67,7 @@ const NestedView = ({handleChangeEditSectionName}) => {
                     </p>
                 </div>
                 <div className="flex items-center gap-x-3">
-                    <button
+                    <button aria-label={`Edit section ${section.sectionName}`}
                     onClick={() =>
                         handleChangeEditSectionName(
                         section._id,
@@ -77,7 +77,7 @@ const NestedView = ({handleChangeEditSectionName}) => {
                     >
                     <MdEdit className="text-xl text-richblack-300" />
                     </button>
-                    <button
+                    <button aria-label={`Delete section ${section.sectionName}`}
                     onClick={() =>
                         setConfirmationModal({
                         text1: "Delete this Section?",
@@ -100,27 +100,26 @@ const NestedView = ({handleChangeEditSectionName}) => {
                     {section.subSection.map((data) => (
                         <div
                         key={data?._id}
-                        onClick={() => setViewSubSection(data)}
                         className="flex cursor-pointer items-center justify-between gap-x-3 border-b-2 border-b-richblack-600 py-2"
                         >
-                        <div className="flex items-center gap-x-3 py-2 ">
+                        <button type="button" onClick={() => setViewSubSection(data)} className="flex items-center gap-x-3 py-2 text-left">
                             <RxDropdownMenu className="text-2xl text-richblack-50" />
                             <p className="font-semibold text-richblack-50">
                             {data.title}
                             </p>
-                        </div>
+                        </button>
                         <div
                             onClick={(e) => e.stopPropagation()}
                             className="flex items-center gap-x-3"
                         >
-                            <button
+                            <button aria-label={`Edit lecture ${data.title}`}
                             onClick={() =>
                                 setEditSubSection({ ...data, sectionId: section._id })
                             }
                             >
                             <MdEdit className="text-xl text-richblack-300" />
                             </button>
-                            <button
+                            <button aria-label={`Delete lecture ${data.title}`}
                             onClick={() =>
                                 setConfirmationModal({
                                 text1: "Delete this Sub-Section?",

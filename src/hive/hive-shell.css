@@ -1,0 +1,360 @@
+/* The shell is a single camera frame. Only a room's recessed desk scrolls. */
+.hive-shell {
+  --hive-ink: #351707;
+  --hive-clay: #b64f26;
+  --hive-cream: #fff0d2;
+  --hive-gold: #ffd186;
+  --hive-face: Georgia, "Times New Roman", serif;
+  --hive-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='146' height='146'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.64' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.2' filter='url(%23g)' d='M0 0h146v146H0z'/%3E%3C/svg%3E");
+  --hive-edge: clamp(1rem, 2.4vw, 3.5rem);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--hive-ink);
+  background: radial-gradient(ellipse at 34% 0%, #ffc17b, #b95427 40%, #4a1d0a);
+  line-height: 1.5;
+}
+
+.hive-world, .hive-world > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hive-world { isolation: isolate; overflow: hidden; }
+.hive-world > canvas { display: block; touch-action: manipulation; }
+.hive-world[data-renderer="loading"] > canvas { pointer-events: none; }
+
+.hive-shell :where(a, button, label:has(input[type=checkbox])) { cursor: pointer; }
+.hive-shell :is(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid #491900;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px #ffeaab;
+}
+.hive-skip {
+  position: absolute;
+  z-index: 10;
+  top: 12px;
+  left: 12px;
+  padding: .7rem 1rem;
+  color: var(--hive-cream);
+  background: var(--hive-ink);
+  transform: translateY(-180%);
+}
+.hive-skip:focus { transform: none; }
+
+.hive-workspace {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  min-width: 0;
+  outline: none;
+}
+
+.hive-shell[data-room="home"] .hive-workspace { pointer-events: none; }
+.hive-shell:not([data-room="home"]) .hive-workspace {
+  inset: calc(80px + env(safe-area-inset-top)) max(var(--hive-edge), env(safe-area-inset-right)) max(3%, env(safe-area-inset-bottom)) auto;
+  width: min(60%, 72rem);
+  padding: clamp(1.1rem, 2vw, 2.4rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 1.2rem;
+  scrollbar-color: #8c512a transparent;
+  background:
+    var(--hive-grain),
+    radial-gradient(ellipse at 15% 0, #ffebc8, transparent 62%),
+    linear-gradient(120deg, #f9d6a4, #f5c98e 92%, #e6b578);
+  background-blend-mode: multiply, normal, normal;
+  border: 3px solid #874924;
+  border-radius: 8px 8px 16px 16px / 6px 8px 11px 12px;
+  box-shadow: inset 1px 2px 1px #fff6d2, inset -2px -3px 1px #bd8044,
+    inset 0 0 16px #9c4d1427, 0 1px 1px #ffcb86, 0 4px 0 #773309,
+    0 9px 0 #522109, -6px 15px 22px #260d008f, 1px -3px 0 #ffb16580;
+  container: hive-workspace / inline-size;
+  overflow-wrap: anywhere;
+}
+.hive-workspace :where(h1, h2, h3) { color: inherit; font-family: var(--hive-face); }
+.hive-loading, .hive-unavailable {
+  padding-block: 1.5rem;
+  font: 700 1.4rem/1.32 var(--hive-face);
+}
+.hive-unavailable a { font-size: 1rem; text-decoration: underline; }
+
+/* Oversized individual clay letters with a hard, slanting extrusion.
+   Percentages line up with the skylight and the three inlaid stone steps. */
+.hive-wordmark, .hive-sign, .hive-chapter {
+  --tilt: 0deg;
+  position: absolute;
+  white-space: nowrap;
+  margin: 0;
+  translate: -50% -50%;
+  transform: skewY(var(--tilt));
+  font-family: var(--hive-face);
+  font-weight: 700;
+}
+.hive-shell .hive-wordmark {
+  --tilt: -14deg;
+  left: 56%;
+  top: 21%;
+  font-size: clamp(3rem, min(6.8vw, 12vh), 12rem);
+  line-height: .98;
+  letter-spacing: -.061em;
+  color: #ffbc88;
+  text-shadow: 0 -.012em .003em #ffebbc, .008em .012em #c77640,
+    .015em .02em #9b4017, .025em .026em #913811, .04em .036em #87300a,
+    .055em .044em #6e2507, .062em .056em .015em #401000,
+    .085em .095em .075em #431200db, .13em .13em .22em #360500a8;
+}
+.hive-sign, .hive-chapter {
+  pointer-events: auto;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hive-sign {
+  --cut: polygon(7.5% 0, 94% 1%, 100% 48%, 92% 98%, 7% 100%, 0 51%);
+  min-height: 44px;
+  width: max(9.05em, 165px);
+  height: 1.76em;
+  font-size: clamp(1.27rem, min(2.64vw, 4.65vh), 5.1rem);
+  letter-spacing: -.044em;
+  line-height: 1.05;
+  text-shadow: 0 -1px .4px #ffd49e, 0 1px #ffc79b;
+  color: #281009;
+  filter: drop-shadow(.04em .08em .03em #812d0f) drop-shadow(.14em .21em .12em #330d02b0);
+}
+.hive-sign::before, .hive-sign::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--cut);
+  z-index: -1;
+  pointer-events: none;
+}
+.hive-sign::before {
+  background: linear-gradient(93deg, #be5624, #85320c 70%, #4e1705 87%, #823510);
+  translate: .13em .14em;
+}
+.hive-sign::after {
+  background:
+    var(--hive-grain),
+    linear-gradient(178deg, #ffd69c, #ed9c69 7%, transparent 18%),
+    linear-gradient(111deg, #f0a365, #f8b27d 30%, #ea9565 76%, #d9834c);
+  background-blend-mode: multiply, normal, normal;
+  box-shadow: inset .2em .07em .065em #ffc28c99, inset -.2em -.085em .04em #a04516ad;
+}
+.hive-sign--catalog { left: 60%; top: 38%; --tilt: -9deg; width: max(7.9em, 146px); }
+.hive-sign--learning { left: 61%; top: 49%; --tilt: -6.5deg; }
+.hive-sign--teach { left: 60%; top: 60%; --tilt: -4deg; width: max(6.85em, 134px); }
+.hive-chapter {
+  left: 30%;
+  top: 41%;
+  min-height: 44px;
+  gap: .25em;
+  text-align: center;
+  font: 600 clamp(1.1rem, min(2.2vw, 3.8vh), 4rem)/1.05 system-ui, sans-serif;
+  --tilt: 12deg;
+  letter-spacing: -.037em;
+  color: #fff9d9;
+  text-shadow: 0 1px 3px #421902, 0 0 .13em #9f4f1e, 0 0 .6em #ffffaf, 0 0 1em #ffb447;
+}
+.hive-chapter svg { width: 1em; height: 1em; stroke-width: 2.5; filter: drop-shadow(0 0 4px #ffda71); }
+
+/* Small cast-brass fittings replace the old full-width header. */
+.hive-keys, .hive-return {
+  position: absolute;
+  z-index: 3;
+  top: calc(16px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hive-keys { right: max(var(--hive-edge), env(safe-area-inset-right)); }
+.hive-return {
+  left: max(var(--hive-edge), env(safe-area-inset-left));
+  min-height: 44px;
+  font: 700 clamp(1.2rem, 2.3vw, 2.3rem)/1 var(--hive-face);
+  letter-spacing: -.05em;
+  color: var(--hive-cream);
+  text-shadow: 1px 1px #8c3c13, 2px 2px #571b00, 3px 3px 3px #271000e6, 0 0 9px #290f00;
+}
+.hive-return svg { width: .93em; filter: drop-shadow(1px 2px 2px #331300); }
+.hive-key {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #ffdfaa;
+  background: var(--hive-grain), linear-gradient(145deg, #763d1e, #351508 84%);
+  background-blend-mode: soft-light, normal;
+  border: 1px solid #d89956;
+  box-shadow: inset 1px 1px 0 #ffe4a970, inset -1px -2px 0 #351504, 0 2px 0 #491606, 2px 4px 7px #2d0f00ab;
+}
+.hive-account { border-radius: 14px; padding-inline: .88rem; gap: .45rem; font: 700 1rem/1 var(--hive-face); }
+.hive-key svg { width: 19px; height: 19px; }
+.hive-key strong {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 50%;
+  font-size: .73rem;
+  background: var(--hive-gold);
+  color: var(--hive-ink);
+}
+
+.hive-directory {
+  position: fixed;
+  inset: calc(12px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
+  width: min(calc(100% - 24px), 340px);
+  margin: 0;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--hive-ink);
+  background: var(--hive-grain), linear-gradient(140deg, #ffe0a9, #de9857);
+  background-blend-mode: multiply;
+  border: 2px solid #88401d;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #fff6bf, 0 5px #65260d, 0 20px 50px #29100280;
+}
+.hive-directory::backdrop { background: #21100460; }
+.hive-directory > div { padding: .6rem 1.2rem 1rem; }
+.hive-directory-head, .hive-directory-head button, .hive-directory nav > *, .hive-motion {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.hive-directory-head { justify-content: space-between; }
+.hive-directory-head h2 { color: inherit; font: 700 1.65rem/1.2 var(--hive-face); }
+.hive-directory-head button { width: 44px; justify-content: center; font-size: 1.4rem; }
+.hive-directory nav > * {
+  width: 100%;
+  text-align: start;
+  border-top: 1px solid #84492455;
+  font-weight: 650;
+  font-size: .98rem;
+}
+.hive-motion { gap: 8px; font-size: .92rem; }
+.hive-motion input { width: 18px; height: 18px; accent-color: var(--hive-ink); }
+
+@media (max-width: 899px) {
+  .hive-shell { --hive-edge: clamp(.62rem, 3vw, 1.2rem); }
+  .hive-keys, .hive-return { top: calc(10px + env(safe-area-inset-top)); gap: 6px; }
+  .hive-account { padding-inline: 0; border-radius: 50%; }
+  .hive-account span { display: none; }
+  .hive-shell[data-room="home"] .hive-account { padding-inline: .83rem; border-radius: 14px; }
+  .hive-shell[data-room="home"] .hive-account span { display: inline; }
+  .hive-shell:not([data-room="home"]) .hive-workspace {
+    inset: 34% max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    width: auto;
+    padding: clamp(.88rem, 3vw, 1.3rem);
+  }
+  .hive-shell .hive-wordmark {
+    top: 22%; left: 50%; --tilt: -9deg;
+    font-size: clamp(2.65rem, min(14vw, 9.3vh), 6rem);
+  }
+  .hive-sign {
+    top: 49%;
+    left: 50%;
+    font-size: clamp(1.34rem, min(6.55vw, 4.6vh), 2.6rem);
+    height: max(44px, 1.94em);
+    --tilt: -4deg;
+  }
+  .hive-sign--catalog { top: 39%; --tilt: -6deg; }
+  .hive-sign--teach { top: 59%; --tilt: -1deg; }
+  .hive-chapter { top: 76%; left: 28%; font-size: clamp(1rem, 4.3vw, 1.5rem); }
+}
+@media (max-width: 365px) {
+  .hive-keys, .hive-return { gap: 3px; }
+  .hive-return { font-size: 1.02rem; }
+}
+@media (max-height: 530px) {
+  .hive-shell:not([data-room="home"]) .hive-workspace {
+    top: max(65px, 20%);
+  }
+  .hive-sign { font-size: max(1rem, 3.9vh); height: 42px; --tilt: -3deg; }
+  .hive-sign--catalog { top: calc(53% - 54px); }
+  .hive-sign--learning { top: 53%; }
+  .hive-sign--teach { top: calc(53% + 54px); }
+  .hive-shell .hive-wordmark { top: 19%; font-size: min(5.9vw, 10vh); }
+  .hive-chapter { top: 66%; left: 20%; font-size: 1rem; }
+  .hive-keys { gap: 4px; }
+  .hive-account { border-radius: 50%; padding-inline: 0; }
+  .hive-shell .hive-account span { display: none; }
+}
+@media (hover: hover) {
+  .hive-sign:hover { filter: brightness(1.12) drop-shadow(.13em .2em .1em #51200cef); }
+  .hive-chapter:hover, .hive-return:hover, .hive-key:hover { color: #fff9d9; }
+  .hive-directory nav > :hover { text-decoration: underline; text-underline-offset: .25em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hive-shell[data-still="false"] :is(.hive-sign, .hive-chapter svg, .hive-key, .hive-return svg) {
+    transition: transform .22s cubic-bezier(.2,.7,.34,1.2), filter .2s;
+  }
+  .hive-shell[data-still="false"] .hive-sign:hover {
+    transform: translate(-.07em,-.11em) skewY(var(--tilt)) scale(1.035);
+  }
+  .hive-shell[data-still="false"] .hive-sign:active { transform: translate(.1em,.16em) skewY(var(--tilt)); }
+  .hive-shell[data-still="false"] .hive-key:hover { transform: translateY(-2px); }
+  .hive-shell[data-still="false"] .hive-chapter:hover svg { transform: translateX(.2em); }
+  .hive-shell[data-still="false"] .hive-return:hover svg { transform: translateX(-.2em); }
+  .hive-shell[data-still="false"]:not([data-room="home"]) .hive-workspace {
+    animation: hive-reveal .55s cubic-bezier(.15,.72,.31,1) both;
+  }
+  @keyframes hive-reveal {
+    from { opacity: .05; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.hive-shell[data-still="true"] *, .hive-shell[data-still="true"] *::before,
+.hive-shell[data-still="true"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+
+.hive-graphics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: .35rem 0 0;
+  color: inherit;
+  font-weight: 650;
+}
+.hive-graphics select {
+  appearance: auto;
+  min-height: 44px;
+  min-width: 8rem;
+  padding: .3rem .65rem;
+  border: 1px solid #8a5230;
+  border-radius: .35rem;
+  background: #ffedcc;
+  color: #472009;
+  font: inherit;
+}
+
+/* SVG lighting stays baked in the light path; don't regenerate CSS grain on
+   top of it when the device has already asked for lighter rendering. */
+.hive-shell:has(.hive-world[data-quality="lite"]) { --hive-grain: none; }
+
+.hive-explore-link{position:absolute;z-index:4;bottom:max(3.1rem,env(safe-area-inset-bottom));right:clamp(.75rem,4vw,4rem);display:flex;gap:.52rem;align-items:center;min-height:48px;padding:.75rem 1.1rem;pointer-events:auto;border:1px solid #f6c881aa;border-radius:.45rem;background:#472717e8;color:#ffdf9c;box-shadow:0 5px 18px #2a160d60;font:700 1.06rem Georgia,serif;text-decoration:none}
+.hive-explore-link:hover{background:#693d28;color:#fff5db}.hive-explore-link span{font-size:1.2em}
+
+@media (pointer:coarse),(max-width:650px){.hive-explore-link{bottom:max(1.1rem,env(safe-area-inset-bottom));right:.8rem}}

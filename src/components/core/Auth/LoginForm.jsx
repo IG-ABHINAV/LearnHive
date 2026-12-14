@@ -1,96 +1,35 @@
-import { useState } from "react"
-import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai"
-import { useDispatch } from "react-redux"
-import { Link, useNavigate } from "react-router-dom"
+import { useDispatch, useStore } from "react-redux"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { FiArrowRight } from "react-icons/fi"
+import { login } from "../../../services/operations/authAPI"
+import loginDestination from "./loginDestination"
+import PasswordField from "./PasswordField"
 
-import {login} from "../../../services/operations/authAPI"
-
-function LoginForm() {
-  const navigate = useNavigate()
+export default function LoginForm() {
   const dispatch = useDispatch()
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  })
+  const store = useStore()
+  const navigate = useNavigate()
+  const { state } = useLocation()
 
-  const [showPassword, setShowPassword] = useState(false)
-
-  const { email, password } = formData
-
-  const handleOnChange = (e) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      [e.target.name]: e.target.value,
-    }))
-  }
-
-  const handleOnSubmit = (e) => {
-    e.preventDefault()
-    dispatch(login(email, password, navigate))
+  function submit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    // The existing action writes the authenticated user before navigating.
+    const onLogin = () => {
+      const role = store.getState().profile.user?.accountType
+      navigate(loginDestination(state?.from, role), { replace: true })
+    }
+    dispatch(login(fields.get("email").trim(), fields.get("password"), onLogin))
   }
 
   return (
-    <form
-      onSubmit={handleOnSubmit}
-      className="mt-6 flex w-full flex-col gap-y-4"
-    >
-      <label className="w-full">
-        <p className="mb-2 text-sm font-semibold text-ink">
-          Email Address <sup className="text-pink-200">*</sup>
-        </p>
-        <input
-          required
-          type="text"
-          name="email"
-          value={email}
-          onChange={handleOnChange}
-          placeholder="Enter email address"
-          style={{
-            boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-          }}
-          className="form-style"
-        />
+    <form onSubmit={submit}>
+      <label className="lh-account-field">Email address
+        <input type="email" name="email" autoComplete="username" required />
       </label>
-      <label className="relative">
-        <p className="mb-2 text-sm font-semibold text-ink">
-          Password <sup className="text-pink-200">*</sup>
-        </p>
-        <input
-          required
-          type={showPassword ? "text" : "password"}
-          name="password"
-          value={password}
-          onChange={handleOnChange}
-          placeholder="Enter Password"
-          style={{
-            boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-          }}
-          className="form-style pr-12"
-        />
-        <span
-          onClick={() => setShowPassword((prev) => !prev)}
-          className="absolute right-3 top-[38px] z-[10] cursor-pointer"
-        >
-          {showPassword ? (
-            <AiOutlineEyeInvisible fontSize={24} fill="#AFB2BF" />
-          ) : (
-            <AiOutlineEye fontSize={24} fill="#AFB2BF" />
-          )}
-        </span>
-        <Link to="/forgot-password">
-          <p className="mt-2 ml-auto max-w-max text-xs font-semibold text-grape-500">
-            Forgot Password
-          </p>
-        </Link>
-      </label>
-      <button
-        type="submit"
-        className="btn-primary mt-3 w-full"
-      >
-        Sign In
-      </button>
+      <PasswordField label="Password" name="password" autoComplete="current-password" />
+      <Link className="lh-account-forgot" to="/forgot-password">Forgot password?</Link>
+      <button className="lh-account-submit" type="submit">Sign in <FiArrowRight aria-hidden="true" /></button>
     </form>
   )
 }
-
-export default LoginForm

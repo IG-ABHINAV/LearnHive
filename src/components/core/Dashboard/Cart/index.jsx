@@ -1,31 +1,23 @@
+import React from "react"
 import { useSelector } from "react-redux"
-
-import RenderCartCourses from "./RenderCartCourses";
-import RenderTotalAmount from "./RenderTotalAmount";
-
-
+import { Link } from "react-router-dom"
+import RenderCartCourses from "./RenderCartCourses"
+import RenderTotalAmount from "./RenderTotalAmount"
+import "../../ViewCourse/study.css"
 
 export default function Cart() {
-
-    const {total, totalItems} = useSelector((state)=>state.cart);
-    
-
-    return (
+  const count = useSelector((state) => state.cart.cart.length)
+  return (
+    <section className="lh-study">
+      <h1>Cart</h1>
+      {count ? (
         <>
-      <h1 className="mb-14 text-3xl font-medium text-richblack-5">Cart</h1>
-      <p className="border-b border-b-richblack-400 pb-2 font-semibold text-richblack-400">
-        {totalItems} Courses in Cart
-      </p>
-      {total > 0 ? (
-        <div className="mt-8 flex flex-col-reverse items-start gap-x-10 gap-y-6 lg:flex-row">
+          <p aria-live="polite">{count} {count === 1 ? "course" : "courses"} in your cart</p>
           <RenderCartCourses />
           <RenderTotalAmount />
-        </div>
-      ) : (
-        <p className="mt-14 text-center text-3xl text-richblack-100">
-          Your cart is empty
-        </p>
-      )}
-    </>
-    )
+        </>
+      ) : <p role="status">Your cart is empty.</p>}
+      <Link className="lh-link" to="/catalog">Browse courses →</Link>
+    </section>
+  )
 }

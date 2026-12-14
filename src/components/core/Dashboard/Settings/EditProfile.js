@@ -35,8 +35,8 @@ export default function EditProfile() {
           <h2 className="text-lg font-semibold text-richblack-5">
             Profile Information
           </h2>
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="lh-pair">
+            <div className="flex flex-col gap-2">
               <label htmlFor="firstName" className="lable-style">
                 First Name
               </label>
@@ -55,7 +55,7 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex flex-col gap-2">
               <label htmlFor="lastName" className="lable-style">
                 Last Name
               </label>
@@ -63,7 +63,7 @@ export default function EditProfile() {
                 type="text"
                 name="lastName"
                 id="lastName"
-                placeholder="Enter first name"
+                placeholder="Enter last name"
                 className="form-style"
                 {...register("lastName", { required: true })}
                 defaultValue={user?.lastName}
@@ -76,8 +76,8 @@ export default function EditProfile() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="lh-pair">
+            <div className="flex flex-col gap-2">
               <label htmlFor="dateOfBirth" className="lable-style">
                 Date of Birth
               </label>
@@ -96,7 +96,7 @@ export default function EditProfile() {
                     message: "Date of Birth cannot be in the future.",
                   },
                 })}
-                defaultValue={user?.additionalDetails?.dateOfBirth}
+                defaultValue={user?.additionalDetails?.dateOfBirth?.split?.("T")[0]}
               />
               {errors.dateOfBirth && (
                 <span className="-mt-1 text-[12px] text-yellow-100">
@@ -104,7 +104,7 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex flex-col gap-2">
               <label htmlFor="gender" className="lable-style">
                 Gender
               </label>
@@ -126,14 +126,14 @@ export default function EditProfile() {
               </select>
               {errors.gender && (
                 <span className="-mt-1 text-[12px] text-yellow-100">
-                  Please enter your Date of Birth.
+                  Please choose a gender option.
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="lh-pair">
+            <div className="flex flex-col gap-2">
               <label htmlFor="contactNumber" className="lable-style">
                 Contact Number
               </label>
@@ -159,7 +159,7 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex flex-col gap-2">
               <label htmlFor="about" className="lable-style">
                 About
               </label>
@@ -182,7 +182,7 @@ export default function EditProfile() {
         </div>
 
         <div className="flex justify-end gap-2">
-          <button
+          <button type="button"
             onClick={() => {
               navigate("/dashboard/my-profile")
             }}

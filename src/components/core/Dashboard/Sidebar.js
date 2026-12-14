@@ -1,66 +1,50 @@
-import React from 'react'
-import { useLocation, useNavigate,  } from 'react-router-dom'
+import { useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import { useDispatch, useSelector } from "react-redux"
 import { VscSignOut } from "react-icons/vsc"
-import SidebarLink from './SidebarLink'
+import SidebarLink from "./SidebarLink"
 import { sidebarLinks } from "../../../data/dashboard-links"
 import { logout } from "../../../services/operations/authAPI"
-import ConfirmationModal from '../../common/ConfirmationModal'
-import { useState } from 'react'
-const Sidebar = () => {
+import { resetCourseState } from "../../../slices/courseSlice"
+import ActionDialog from "./ActionDialog"
 
-    const { user, loading: profileLoading } = useSelector(
-        (state) => state.profile
-      )
-      const { loading: authLoading } = useSelector((state) => state.auth)
-      const dispatch = useDispatch()
-      const navigate = useNavigate()
-      // to keep track of confirmation modal
-      const [confirmationModal, setConfirmationModal] = useState(null)
-
-      if (profileLoading || authLoading) {
-        return (
-        <div className="grid h-[calc(100vh-4.5rem)] min-w-[240px] items-center border-r border-line bg-surface">
-            <div className="spinner"></div>
-          </div>
-        )
-      }
-
+export default function Sidebar() {
+  const { user } = useSelector(state => state.profile)
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [confirm, setConfirm] = useState(false)
+  // The student route tree exposes a cart, not a purchase-history page.
+  const links = sidebarLinks.filter(link => !link.type || link.type === user?.accountType)
+    .map(link => link.path === "/dashboard/purchase-history"
+      ? { ...link, path: "/dashboard/cart", name: "Cart", icon: "VscBasket" }
+      : link)
+  links.push({ path: "/dashboard/settings", name: "Settings", icon: "VscSettingsGear" })
+  const active = pathname.toLowerCase().replace(/\/$/, "").replace(/\/edit-course\/.+$/, "/my-courses")
   return (
     <>
-        <aside className='flex h-[calc(100vh-4.5rem)] min-w-[240px] flex-col border-r border-line bg-surface py-8 shadow-soft'>
-            <div className='flex flex-col'>
-                {sidebarLinks.map((link)=>{
-                        if (link.type && user?.accountType !== link.type) return null;
-                        return <SidebarLink key={link.id} link={link} iconName = {link.icon}/>
-                        })}
-            </div>
-
-            <div className="mx-auto mt-6 mb-6 h-px w-10/12 bg-line" />
-
-            <div className='flex flex-col'>
-                <SidebarLink link={{name:"Settings", path:"/dashboard/settings"}} iconName="VscSettingsGear" />
-                <button onClick={()=> {
-                    setConfirmationModal({
-                        text1: "Are you sure?",
-                        text2: "You will be logged out of your account.",
-                        btn1Text: "Logout",
-                        btn2Text: "Cancel",
-                        btn1Handler: ()=> dispatch(logout(navigate)),
-                        btn2Handler: ()=> setConfirmationModal(null),
-                    })
-                }}
-                className="mx-3 rounded-xl px-5 py-3 text-left text-sm font-semibold text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-700">
-                    <div className="flex items-center gap-x-2">
-                    <VscSignOut className="text-lg" />
-                    <span>Logout</span>
-                    </div>
-                </button>
-            </div>
-        </aside>
-        {confirmationModal && <ConfirmationModal modalData={confirmationModal}/>}
+      <nav className="lh-studio-nav" aria-label="Your workspace">
+        <div className="lh-studio-links">
+          {links.map(link => <SidebarLink key={link.path} link={link} iconName={link.icon} />)}
+        </div>
+        <select aria-label="Choose workspace" value={active} onChange={event => {
+          dispatch(resetCourseState())
+          navigate(event.target.value)
+        }}>
+          {links.map(link => <option key={link.path} value={link.path}>{link.name}</option>)}
+        </select>
+        <button className="lh-logout" onClick={() => setConfirm(true)} aria-label="Sign out" title="Sign out">
+          <VscSignOut size={21} aria-hidden="true" />
+        </button>
+      </nav>
+      {confirm && <ActionDialog modalData={{
+        text1: "Sign out of LearnHive?",
+        text2: "You’ll need to sign in again to reopen this workspace.",
+        btn1Text: "Sign out",
+        btn2Text: "Cancel",
+        btn1Handler: () => dispatch(logout(navigate)),
+        btn2Handler: () => setConfirm(false),
+      }} />}
     </>
   )
 }
-
-export default Sidebar

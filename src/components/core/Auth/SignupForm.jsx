@@ -1,210 +1,60 @@
-import { useState } from "react"
-import { toast } from "react-hot-toast"
-import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai"
 import { useDispatch } from "react-redux"
-import { useNavigate } from "react-router-dom"
-
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { FiArrowRight } from "react-icons/fi"
 import { sendOtp } from "../../../services/operations/authAPI"
 import { setSignupData } from "../../../slices/authSlice"
 import { ACCOUNT_TYPE } from "../../../utils/constants"
-import Tab from "../../common/Tab"
+import PasswordField from "./PasswordField"
 
-function SignupForm() {
+export default function SignupForm() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
+  const [params] = useSearchParams()
+  const { state } = useLocation()
+  const teach = params.get("role") === "instructor" || state?.accountType === ACCOUNT_TYPE.INSTRUCTOR
 
-  // student or instructor
-  const [accountType, setAccountType] = useState(ACCOUNT_TYPE.STUDENT)
-
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  })
-
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-
-  const { firstName, lastName, email, password, confirmPassword } = formData
-
-  // Handle input fields, when some value changes
-  const handleOnChange = (e) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      [e.target.name]: e.target.value,
-    }))
-  }
-
-  // Handle Form Submission
-  const handleOnSubmit = (e) => {
-    e.preventDefault()
-
-    if (password !== confirmPassword) {
-      toast.error("Passwords Do Not Match")
+  function submit(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (data.password !== data.confirmPassword) {
+      form.elements.confirmPassword.setCustomValidity("Passwords do not match.")
+      form.elements.confirmPassword.reportValidity()
       return
     }
-    const signupData = {
-      ...formData,
-      accountType,
-    }
-
-    // Setting signup data to state
-    // To be used after otp verification
-    dispatch(setSignupData(signupData))
-    // Send OTP to user for verification
-    dispatch(sendOtp(formData.email, navigate))
-
-    // Reset
-    setFormData({
-      firstName: "",
-      lastName: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    })
-    setAccountType(ACCOUNT_TYPE.STUDENT)
+    data.email = data.email.trim()
+    dispatch(setSignupData(data))
+    dispatch(sendOtp(data.email, navigate))
   }
 
-  // data to pass to Tab component
-  const tabData = [
-    {
-      id: 1,
-      tabName: "Student",
-      type: ACCOUNT_TYPE.STUDENT,
-    },
-    {
-      id: 2,
-      tabName: "Instructor",
-      type: ACCOUNT_TYPE.INSTRUCTOR,
-    },
-  ]
-
   return (
-    <div>
-      {/* Tab */}
-      <Tab tabData={tabData} field={accountType} setField={setAccountType} />
-      {/* Form */}
-      <form onSubmit={handleOnSubmit} className="flex w-full flex-col gap-y-4">
-        <div className="flex gap-x-4">
-          <label>
-            <p className="mb-2 text-sm font-semibold text-ink">
-              First Name <sup className="text-pink-200">*</sup>
-            </p>
-            <input
-              required
-              type="text"
-              name="firstName"
-              value={firstName}
-              onChange={handleOnChange}
-              placeholder="Enter first name"
-              style={{
-                boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-              }}
-              className="form-style"
-            />
+    <form onSubmit={submit} onInput={e => e.currentTarget.elements.confirmPassword.setCustomValidity("")}>
+      <fieldset className="lh-account-roles" key={String(teach)}>
+        <legend>Account type</legend>
+        {[ACCOUNT_TYPE.STUDENT, ACCOUNT_TYPE.INSTRUCTOR].map(role => (
+          <label key={role}>
+            <input type="radio" value={role} name="accountType"
+              defaultChecked={role === (teach ? ACCOUNT_TYPE.INSTRUCTOR : ACCOUNT_TYPE.STUDENT)} />
+            <span>{role}</span>
           </label>
-          <label>
-            <p className="mb-2 text-sm font-semibold text-ink">
-              Last Name <sup className="text-pink-200">*</sup>
-            </p>
-            <input
-              required
-              type="text"
-              name="lastName"
-              value={lastName}
-              onChange={handleOnChange}
-              placeholder="Enter last name"
-              style={{
-                boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-              }}
-              className="form-style"
-            />
-          </label>
-        </div>
-        <label className="w-full">
-          <p className="mb-2 text-sm font-semibold text-ink">
-            Email Address <sup className="text-pink-200">*</sup>
-          </p>
-          <input
-            required
-            type="text"
-            name="email"
-            value={email}
-            onChange={handleOnChange}
-            placeholder="Enter email address"
-            style={{
-              boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-            }}
-              className="form-style"
-          />
+        ))}
+      </fieldset>
+      <div className="lh-account-pair">
+        <label className="lh-account-field">First name
+          <input type="text" name="firstName" autoComplete="given-name" required />
         </label>
-        <div className="flex gap-x-4">
-          <label className="relative">
-            <p className="mb-2 text-sm font-semibold text-ink">
-              Create Password <sup className="text-pink-200">*</sup>
-            </p>
-            <input
-              required
-              type={showPassword ? "text" : "password"}
-              name="password"
-              value={password}
-              onChange={handleOnChange}
-              placeholder="Enter Password"
-              style={{
-                boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-              }}
-              className="form-style pr-10"
-            />
-            <span
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3 top-[38px] z-[10] cursor-pointer"
-            >
-              {showPassword ? (
-                <AiOutlineEyeInvisible fontSize={24} fill="#AFB2BF" />
-              ) : (
-                <AiOutlineEye fontSize={24} fill="#AFB2BF" />
-              )}
-            </span>
-          </label>
-          <label className="relative">
-            <p className="mb-2 text-sm font-semibold text-ink">
-              Confirm Password <sup className="text-pink-200">*</sup>
-            </p>
-            <input
-              required
-              type={showConfirmPassword ? "text" : "password"}
-              name="confirmPassword"
-              value={confirmPassword}
-              onChange={handleOnChange}
-              placeholder="Confirm Password"
-              style={{
-                boxShadow: "inset 0px -1px 0px rgba(255, 255, 255, 0.18)",
-              }}
-              className="form-style pr-10"
-            />
-            <span
-              onClick={() => setShowConfirmPassword((prev) => !prev)}
-              className="absolute right-3 top-[38px] z-[10] cursor-pointer"
-            >
-              {showConfirmPassword ? (
-                <AiOutlineEyeInvisible fontSize={24} fill="#AFB2BF" />
-              ) : (
-                <AiOutlineEye fontSize={24} fill="#AFB2BF" />
-              )}
-            </span>
-          </label>
-        </div>
-        <button
-          type="submit"
-          className="btn-primary mt-3 w-full"
-        >
-          Create Account
-        </button>
-      </form>
-    </div>
+        <label className="lh-account-field">Last name
+          <input type="text" name="lastName" autoComplete="family-name" required />
+        </label>
+      </div>
+      <label className="lh-account-field">Email address
+        <input type="email" name="email" autoComplete="email" required />
+      </label>
+      <div className="lh-account-pair">
+        <PasswordField label="Create password" name="password" />
+        <PasswordField label="Confirm password" name="confirmPassword" />
+      </div>
+      <button type="submit" className="lh-account-submit">Create account <FiArrowRight aria-hidden="true" /></button>
+    </form>
   )
 }
-
-export default SignupForm

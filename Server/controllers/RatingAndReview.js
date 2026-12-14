@@ -112,7 +112,7 @@ exports.getAllRating = async (req, res) => {
                                     .sort({rating: "desc"})
                                     .populate({
                                         path:"user",
-                                        select:"firstName lastName email image",
+                                        select:"firstName lastName image",
                                     })
                                     .populate({
                                         path:"course",

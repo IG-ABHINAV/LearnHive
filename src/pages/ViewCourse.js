@@ -1,63 +1,65 @@
-import React, { useEffect, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux';
-import { Outlet, useLocation, useParams } from 'react-router-dom';
-import { getFullDetailsOfCourse } from '../services/operations/courseDetailsAPI';
-import { setCompletedLectures, setCourseSectionData, setEntireCourseData, setTotalNoOfLectures } from '../slices/viewCourseSlice';
-import VideoDetailsSidebar from '../components/core/ViewCourse/VideoDetailsSidebar';
-import CourseReviewModal from '../components/core/ViewCourse/CourseReviewModal';
+import React, { useCallback, useEffect, useState } from "react"
+import { useDispatch, useSelector } from "react-redux"
+import { Link, Outlet, useParams } from "react-router-dom"
+import { getFullDetailsOfCourse } from "../services/operations/courseDetailsAPI"
+import {
+  setCompletedLectures, setCourseSectionData, setEntireCourseData, setTotalNoOfLectures,
+} from "../slices/viewCourseSlice"
+import VideoDetailsSidebar from "../components/core/ViewCourse/VideoDetailsSidebar"
+import CourseReviewModal from "../components/core/ViewCourse/CourseReviewModal"
+import { isEnrolled, lessonsFor, useStudyResource } from "../components/core/ViewCourse/study"
+import { StudyNotice } from "../components/core/ViewCourse/StudyControls"
 
-const ViewCourse = () => {
-    const [reviewModal, setReviewModal] = useState(false)
-    const {courseId} = useParams();
-    const {token} = useSelector((state)=> state.auth);
-    const dispatch = useDispatch();
-    const location = useLocation()
-    const {courseSectionData, courseEntireData, completedLectures} = useSelector((state)=>state.viewCourse);
+export default function ViewCourse() {
+  const { courseId } = useParams()
+  const { token } = useSelector((state) => state.auth)
+  const userId = useSelector((state) => state.profile.user?._id)
+  const load = useCallback(() => getFullDetailsOfCourse(courseId, token), [courseId, token])
+  const { data, loading, retry } = useStudyResource(load)
+  const activeCourse = useSelector((state) => state.viewCourse.courseEntireData)
+  const dispatch = useDispatch()
+  const [reviewModal, setReviewModal] = useState(false)
+  const course = data?.courseDetails
+  const allowed = course?._id === courseId && isEnrolled(course, userId)
 
-    // useEffect(() => {
-    //     dispatch(setCourseSectionData([]));
-        
-    //     dispatch(setEntireCourseData([]));
-        
-    //     dispatch(setCompletedLectures(0))
-        
-    // }, [])
-    
-
-    useEffect(() => {
-    const setCourseSpecificDetails = async () => {
-        // console.log("In video details page", courseId)
-        const courseData = await getFullDetailsOfCourse(courseId, token);
-        dispatch(setCourseSectionData(courseData.courseDetails.courseContent));
-        
-        dispatch(setEntireCourseData(courseData.courseDetails));
-        
-        dispatch(setCompletedLectures(courseData.completedVideos));
-        
-        let lectures = 0;
-        courseData.courseDetails.courseContent.forEach((sec) => {
-            lectures += sec.subSection.length
-        } )
-        dispatch(setTotalNoOfLectures(lectures))
+  useEffect(() => {
+    if (!allowed) return
+    const lessons = lessonsFor(course)
+    const ids = new Set(lessons.map(({ lesson }) => lesson._id))
+    const completed = Array.isArray(data.completedVideos) ? data.completedVideos.filter((id) => ids.has(id)) : []
+    dispatch(setCourseSectionData(course.courseContent || []))
+    dispatch(setCompletedLectures([...new Set(completed)]))
+    dispatch(setTotalNoOfLectures(lessons.length))
+    dispatch(setEntireCourseData(course))
+    return () => {
+      dispatch(setCourseSectionData([]))
+      dispatch(setEntireCourseData([]))
+      dispatch(setCompletedLectures([]))
+      dispatch(setTotalNoOfLectures(0))
     }
-    
-    setCourseSpecificDetails()
-    },[courseId])
-    
+  }, [allowed, course, data, dispatch])
+
+  if (loading || (allowed && activeCourse !== course)) {
+    return <StudyNotice title="Lesson theatre" loading>Preparing your lesson…</StudyNotice>
+  }
+  if (!course || course._id !== courseId || !allowed) {
+    return (
+      <StudyNotice title="Lesson unavailable" retry={retry}>
+        <p>{course && !allowed ? "This course isn’t in your enrollments." : "We couldn’t open this course."}</p>
+        <Link className="lh-link" to="/dashboard/enrolled-courses">My learning</Link>
+      </StudyNotice>
+    )
+  }
+
   return (
-    <>
-        <div className="relative flex min-h-[calc(100vh-3.5rem)]">
-            <VideoDetailsSidebar setReviewModal={setReviewModal} />
-            <div className="h-[calc(100vh-3.5rem)] flex-1 overflow-auto">
-                <div className="mx-6">
-                <Outlet />
-                </div>
-            </div>
-            {reviewModal && (<CourseReviewModal setReviewModal={setReviewModal} />)}
-        </div>
-        
-    </>
+    <section className="lh-study">
+      <div className="lh-between">
+        <Link className="lh-link" to="/dashboard/enrolled-courses">← My learning</Link>
+        <button className="lh-link" onClick={() => setReviewModal(true)} aria-haspopup="dialog">Add review</button>
+      </div>
+      <Outlet />
+      <VideoDetailsSidebar />
+      {reviewModal && <CourseReviewModal setReviewModal={setReviewModal} />}
+    </section>
   )
 }
-
-export default ViewCourse

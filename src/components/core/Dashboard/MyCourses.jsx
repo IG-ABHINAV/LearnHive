@@ -1,40 +1,33 @@
-import React from 'react'
 import { useEffect, useState } from "react"
 import { VscAdd } from "react-icons/vsc"
-import { useSelector } from "react-redux"
-import { useNavigate } from "react-router-dom"
-
+import { useSelector, useDispatch } from "react-redux"
+import { Link } from "react-router-dom"
+import { resetCourseState } from "../../../slices/courseSlice"
 import { fetchInstructorCourses } from "../../../services/operations/courseDetailsAPI"
-import IconBtn from "../../common/IconBtn"
 import CoursesTable from "./InstructorCourses/CoursesTable"
 
-const MyCourses = () => {
-  const {token} = useSelector((state)=> state.auth);
-  const navigate = useNavigate();
-  const [courses, setCourses] = useState([]);
+export default function MyCourses() {
+  const { token } = useSelector(state => state.auth)
+  const [courses, setCourses] = useState(null)
+  const dispatch = useDispatch()
 
   useEffect(() => {
-    const fetchCourses = async () => {
-      const result = await fetchInstructorCourses(token)
-      if(result) setCourses(result)
-    }
-
-    fetchCourses()
-  }, [])
-  
+    let current = true
+    fetchInstructorCourses(token).then(result => {
+      if (current) setCourses(Array.isArray(result) ? result : [])
+    })
+    return () => { current = false }
+  }, [token])
 
   return (
-    <div>
-      <div className="mb-14 flex items-center justify-between">
-        <h1 className=' text-3xl font-medium text-richblack-5'>My Courses</h1>
-        <IconBtn text="Add Course" 
-        onclick={() => navigate("/dashboard/add-course")}>
-          <VscAdd/>
-        </IconBtn>
-      </div>
-      {courses && <CoursesTable courses={courses} setCourses={setCourses}/>}
-    </div>
+    <section>
+      <header className="lh-desk-title">
+        <h1>My courses</h1>
+        <Link className="lh-clay" to="/dashboard/add-course" onClick={() => dispatch(resetCourseState())}>
+          <VscAdd /> Add course
+        </Link>
+      </header>
+      {courses ? <CoursesTable courses={courses} setCourses={setCourses} /> : <p role="status">Loading your courses…</p>}
+    </section>
   )
 }
-
-export default MyCourses

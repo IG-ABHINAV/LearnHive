@@ -5,6 +5,7 @@ const userRoutes = require("./routes/User");
 const profileRoutes = require("./routes/Profile");
 const paymentRoutes = require("./routes/Payments");
 const courseRoutes = require("./routes/Course");
+const contactRoutes = require("./routes/Contact");
 
 const database = require("./config/database");
 const cookieParser = require("cookie-parser");
@@ -49,6 +50,9 @@ app.use(
 if (hasCloudinaryEnv) {
 	cloudinaryConnect();
 }
+
+// Contact uses only its configured mailbox, not MongoDB.
+app.use("/api/v1/reach", contactRoutes);
 
 app.use((req, res, next) => {
 	if (!hasBackendEnv && req.path.startsWith("/api/v1")) {

@@ -1,15 +1,17 @@
-import React from 'react'
+import { Link } from "react-router-dom";
+import "../hive/hive-info.css";
 
-const Error = () => {
+export default function ErrorPage() {
   return (
-    <main className='grid min-h-[calc(100vh-4.5rem)] place-items-center px-4 text-center'>
-      <div className='max-w-md rounded-[32px] border border-line bg-surface p-10 shadow-card'>
-        <p className='section-kicker'>Lost in the hive</p>
-        <h1 className='mt-4 text-4xl font-semibold text-ink'>This page does not exist.</h1>
-        <p className='mt-4 leading-7 text-ink-soft'>The link may be outdated, or the page has moved.</p>
+    <section className="hive-info">
+      <header>
+        <p className="hive-info__stamp">Room not found</p>
+        <h1>This doorway is closed</h1>
+        <p>The link may be outdated. The other wings are still open.</p>
+      </header>
+      <div className="hive-info__plaques">
+        <Link to="/">Return to the atrium</Link><Link to="/catalog">Browse courses</Link>
       </div>
-    </main>
-  )
+    </section>
+  );
 }
-
-export default Error

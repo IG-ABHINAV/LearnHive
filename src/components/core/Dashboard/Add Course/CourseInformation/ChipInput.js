@@ -1,3 +1,4 @@
+import { courseList } from "./courseList"
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ const ChipInput = ({
 
     useEffect(() => {
       if(editCourse) {
-        setChips(JSON.parse(course?.tags))
+        setChips(courseList(course?.tags))
       }
       register(name, {required:true, validate: (value)=> value.length > 0})
 
@@ -64,7 +65,7 @@ const ChipInput = ({
             <button
               type="button"
               className="ml-2 focus:outline-none"
-              onClick={() => handleDeleteChip(index)}
+              aria-label={`Remove ${chip}`} onClick={() => handleDeleteChip(index)}
             >
               <GrFormClose className="text-sm" />
             </button>

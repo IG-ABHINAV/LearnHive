@@ -1,6 +1,6 @@
+import { cacheProfile } from "../userSession"
 import {toast} from "react-hot-toast"
 import { setLoading, setToken } from "../../slices/authSlice"
-import { resetCart } from "../../slices/cartSlice"
 import {setUser}  from "../../slices/profileSlice"
 import { apiConnector } from "../apiconnector"
 import { endpoints } from "../apis"
@@ -25,10 +25,6 @@ export function sendOtp(email, navigate){
         checkUserPresent: true,
       })
 
-      console.log("SENDOTP API RESPONSE............", response)
-
-      console.log(response.data.success)
-
       if(!response.data.success){
         throw new Error(response.data.message)
       }
@@ -36,7 +32,6 @@ export function sendOtp(email, navigate){
       toast.success("OTP Sent Successfully")
       navigate("/verify-email")
      } catch (error) {
-      console.log("SENDOTP API ERROR............", error)
       toast.error("Could Not Send OTP")
      }
      dispatch(setLoading(false));
@@ -69,10 +64,6 @@ export function signUp(
         otp
       })
 
-      console.log("SIGNUP_API RESPONSE............", response)
-
-      console.log(response.data.success)
-
       if(!response.data.success){
         throw new Error(response.data.message)
       }
@@ -80,7 +71,6 @@ export function signUp(
       toast.success("Signup successful")
       navigate("/login")
      } catch (error) {
-      console.log("SIGNUP_API ERROR............", error)
       toast.error("Could Not Sign up user")
      }
      dispatch(setLoading(false));
@@ -99,43 +89,30 @@ export function login(email, password, navigate){
         password,
       })
 
-      console.log("LOGIN API RESPONSE............", response)
-
-      console.log(response.data.success)
-
       if(!response.data.success){
         throw new Error(response.data.message)
       }
 
-      toast.success("Login Successfully")
-      dispatch(setToken(response.data.token));
-      const userImage = response.data?.existingUser?.image
-        ? response.data.existingUser.image
-        : `https://api.dicebear.com/5.x/initials/svg?seed=${response.data.existingUser.firstName} ${response.data.existingUser.lastName}`
-      dispatch(setUser({ ...response.data.existingUser, image: userImage }))
-      localStorage.setItem("token", JSON.stringify(response.data.token))
-      localStorage.setItem("user", JSON.stringify(response.data.existingUser))
+      const { token, existingUser } = response.data
+      if (!token || !existingUser?._id) throw new Error("Incomplete login response")
+      const user = cacheProfile(existingUser)
+      localStorage.setItem("token", JSON.stringify(token))
+      dispatch(setToken(token))
+      dispatch(setUser(user))
+      toast.success("Signed in")
       navigate("/dashboard/my-profile")
      } catch (error) {
-      console.log("LOGIN API ERROR............", error)
-      toast.error("Could Not LOGIN")
+      const status = error.response?.status
+      toast.error(status === 400 || status === 401
+        ? "Could not sign in. Check your email and password."
+        : "Sign-in is temporarily unavailable.")
      }
      dispatch(setLoading(false));
      toast.dismiss(toastId);
   }
 }
 
-export function logout(navigate) {
-  return (dispatch)=>{
-    dispatch(setToken(null));
-    dispatch(setUser(null));
-    dispatch(resetCart());
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    toast.success("Logged Out")
-    navigate("/")
-  }
-}
+export { logout } from "./sessionActions"
 
 export function getPasswordResetToken(email, setEmailSent){
   return async(dispatch) =>{
@@ -144,18 +121,14 @@ export function getPasswordResetToken(email, setEmailSent){
 
     try {
      const response = await apiConnector("POST", RESETPASSTOKEN_API, {email});
-     console.log("RESETPASSTOKEN_API RESPONSE............", response)
-
-      console.log(response.data.success)
 
       if(!response.data.success){
         throw new Error(response.data.message)
       }
-    
+
       toast.success("Mail Sent successful")
       setEmailSent(true);
     } catch (error) {
-      console.log("RESETPASSTOKEN_API ERROR............", error)
       toast.error("Could Not Send Mail")
     }
     dispatch(setLoading(false));
@@ -171,19 +144,14 @@ export function resetPassword(password, confirmPassword, token, navigate) {
     try {
       const response = await apiConnector("POST", RESETPASSWORD_API, {password, confirmPassword, token})
 
-      console.log("RESETPASSWORD_API RESPONSE............", response)
-
-      console.log(response.data.success)
-
       if(!response.data.success){
         throw new Error(response.data.message)
       }
-    
+
       toast.success("Password reset successful")
       navigate('/login')
 
     } catch (error) {
-      console.log("RESET PASSWORD TOKEN Error", error);
       toast.error("Unable to reset password");
     }
 

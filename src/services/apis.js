@@ -1,8 +1,5 @@
-const rawBaseUrl = import.meta.env.VITE_BASE_URL || "/api/v1"
-
-export const BASE_URL = rawBaseUrl.endsWith("/")
-  ? rawBaseUrl.slice(0, -1)
-  : rawBaseUrl
+const configuredBase = import.meta.env.VITE_BASE_URL?.trim().replace(/\/+$/, "")
+export const BASE_URL = configuredBase || "/api/v1"
 
 // AUTH ENDPOINTS
 export const endpoints = {

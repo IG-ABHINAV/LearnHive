@@ -1,92 +1,40 @@
-import React from 'react'
 import { useState } from "react"
-
 import { Pie } from "react-chartjs-2"
-import {ArcElement,Chart} from 'chart.js'
+import { ArcElement, Chart } from "chart.js"
 
 Chart.register(ArcElement)
+const palette = ["#9d3f1b", "#416251", "#d89a3c", "#754539", "#657b86", "#cc6c41"]
 
-
-const InstructorChart = ({courses}) => {
-  // State to keep track of the currently selected chart
-  const [currChart, setCurrChart] = useState("students")
-
-  // Function to generate random colors for the chart
-  const generateRandomColors = (numColors) => {
-    const colors = []
-    for (let i = 0; i < numColors; i++) {
-      const color = `rgb(${Math.floor(Math.random() * 256)}, ${Math.floor(
-        Math.random() * 256
-      )}, ${Math.floor(Math.random() * 256)})`
-      colors.push(color)
-    }
-    return colors
-  }
-
-  // Data for the chart displaying student information
-  const chartDataStudents = {
-    labels: courses.map((course) => course.courseName),
-    datasets: [
-      {
-        data: courses.map((course) => course.totalStudentsEnrolled),
-        backgroundColor: generateRandomColors(courses.length),
-      },
-    ],
-  }
-  // console.log("chartDataStudents", chartDataStudents)
-
-  // Data for the chart displaying income information
-  const chartIncomeData = {
-    labels: courses.map((course) => course.courseName),
-    datasets: [
-      {
-        data: courses.map((course) => course.totalAmountGenerated),
-        backgroundColor: generateRandomColors(courses.length),
-      },
-    ],
-  }
-  // console.log("chartIncomeData",chartIncomeData)
-  // Options for the chart
-  const options = {
-    maintainAspectRatio: false,
-  }
+export default function InstructorChart({ courses }) {
+  const [mode, setMode] = useState("Students")
+  const values = courses.map(course => Number(mode === "Students"
+    ? course.totalStudentsEnrolled : course.totalAmountGenerated) || 0)
+  const colors = courses.map((_, i) => palette[i % palette.length])
 
   return (
-    <div className="flex flex-1 flex-col gap-y-4 rounded-md bg-richblack-800 p-6">
-      <p className="text-lg font-bold text-richblack-5">Visualize</p>
-      <div className="space-x-4 font-semibold">
-        {/* Button to switch to the "students" chart */}
-        <button
-          onClick={() => setCurrChart("students")}
-          className={`rounded-sm p-1 px-3 transition-all duration-200 ${
-            currChart === "students"
-              ? "bg-richblack-700 text-yellow-50"
-              : "text-yellow-400"
-          }`}
-        >
-          Students
-        </button>
-        {/* Button to switch to the "income" chart */}
-        <button
-          onClick={() => setCurrChart("income")}
-          className={`rounded-sm p-1 px-3 transition-all duration-200 ${
-            currChart === "income"
-              ? "bg-richblack-700 text-yellow-50"
-              : "text-yellow-400"
-          }`}
-        >
-          Income
-        </button>
+    <section className="lh-desk-section">
+      <div className="lh-desk-actions">
+        {["Students", "Income"].map(choice => (
+          <button key={choice} className={mode === choice ? "lh-clay" : "lh-soft"}
+            type="button" aria-pressed={mode === choice} onClick={() => setMode(choice)}>{choice}</button>
+        ))}
       </div>
-      <div className="relative mx-auto aspect-square h-full w-full">
-        {/* Render the Pie chart based on the selected chart */}
-        <Pie
-          data={currChart === "students" ? chartDataStudents : chartIncomeData}
-          options={options}
-        />
+      <div className="lh-report">
+        {values.some(value => value > 0) && <div className="lh-pie" aria-hidden="true">
+          <Pie data={{
+            labels: courses.map(item => item.courseName),
+            datasets: [{ data: values, backgroundColor: colors, borderColor: "#ffebc7" }],
+          }} options={{ maintainAspectRatio: false, animation: false }} />
+        </div>}
+        <dl aria-label={mode + " by course"}>
+          {courses.map((course, i) => (
+            <div key={course._id || i}>
+              <dt><span style={{ backgroundColor: colors[i] }} />{course.courseName}</dt>
+              <dd>{mode === "Income" && "₹"}{values[i].toLocaleString("en-IN")}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </div>
+    </section>
   )
 }
-
-export default InstructorChart
