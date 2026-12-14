@@ -22,7 +22,10 @@ function Illustration({art}){
 const treeChoices={off:'Original planter',olive:'Mediterranean Olive',gold:'Golden Trumpet',shade:'Monterey Cypress'}
 function treeChoice(search){
   const value=new URLSearchParams(search).get('sun-tree')
-  return Object.hasOwn(treeChoices,value)?value:null
+  // No parameter uses the campus tree. Explicit opt-out and malformed links
+  // show the original planter without triggering an extra network request.
+  if(value===null)return 'shade'
+  return Object.hasOwn(treeChoices,value)?value:'off'
 }
 const Stage=lazy(()=>import('./ExploreStage'))
 const SoftwareStage=lazy(()=>import('./ExploreSoftware.jsx'))
@@ -65,7 +68,10 @@ export default function Explore(){
   useEffect(()=>{g.sunTree=tree;g.wake()},[g,tree])
   function switchTree(e){
     const search=new URLSearchParams(location.search)
-    search.set('sun-tree',e.target.value)
+    // Entering the court wakes the renderer immediately. Pass it the new
+    // selection before the route effect so it never fetches the old tree first.
+    g.sunTree=e.target.value
+    search.set('sun-tree',g.sunTree)
     navigate({pathname:location.pathname,search:'?'+search,hash:location.hash},{replace:true})
     enter('garden')
   }
@@ -280,15 +286,15 @@ export default function Explore(){
       <p>{cells.filter(s=>state.seen.has(s.id)).length} of {cells.length} wings visited</p>
       <p>{found.length} of 4 field notes found</p>
       <div className="explore-destinations">{cells.map(s=><button className="explore-dest" key={s.id} onClick={()=>enter(s.id)}>{s.title}</button>)}</div>
-      {tree&&<div className="explore-tree">
-        <label>Sun Court · tree preview
-          <select value={tree} onChange={switchTree} disabled={mode!=='real'||g.saveData}>
+      <div className="explore-tree">
+        <label>Sun Court · tree
+          <select value={mode==='real'&&!g.saveData?tree:'off'} onChange={switchTree} disabled={mode!=='real'||g.saveData}>
             {Object.entries(treeChoices).map(([key,label])=><option key={key} value={key}>{label}</option>)}
           </select>
         </label>
-        <p role="status">{g.saveData?'Original planter · data saver':mode!=='real'?'Preview needs WebGL':treeStatus==='failed'?'Tree unavailable · original planter':treeStatus==='loading'?'Loading tree…':treeStatus==='waiting'?'Visit Sun Court to load':'Showing '+treeChoices[tree]}</p>
+        <p role="status">{g.saveData?'Original planter · data saver':mode!=='real'?'Original planter · lightweight view':treeStatus==='failed'?'Tree unavailable · original planter':treeStatus==='loading'?'Loading tree…':treeStatus==='waiting'?'Visit Sun Court to load':'Showing '+treeChoices[tree]}</p>
         <a href="/explore/sun-court/credits.txt" target="_blank" rel="noreferrer">Tree credits</a>
-      </div>}
+      </div>
       <button className="explore-notelink" onClick={()=>{setMap(false);setEntry('practice')}}>Projection lab · sample lessons</button>
       <button className="explore-notelink" onClick={()=>openJournal('dial')}>Sun Court sundial</button>
       <button className="explore-notelink" onClick={()=>openJournal('desk')}>Course previews at the desk</button>
