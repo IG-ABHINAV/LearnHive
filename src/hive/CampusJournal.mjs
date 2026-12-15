@@ -19,7 +19,7 @@ const status = text => h('p', {role:'status'}, text)
 
 // Scope every request to its inputs. Late responses cannot reveal a previous
 // student's stamp list or replace a newer selection.
-function useRemote(url,token='',courseId='') {
+export function useRemote(url,token='',courseId='') {
   const [attempt,retry] = useState(0)
   const [result,set] = useState(null)
   useEffect(() => {

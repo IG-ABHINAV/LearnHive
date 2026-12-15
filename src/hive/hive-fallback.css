@@ -36,6 +36,12 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Let a slow connection keep a short arrival without loading Three.
+     Transform the entire illustrated layer rather than repainting its paths. */
+  .hive-world[data-renderer="fallback"] .lh-clay[data-inside="false"]:not([data-still]) {
+    animation: clay-arrival .8s ease-out;
+  }
+  @keyframes clay-arrival { from { transform: scale(1.055); } to { transform: none; } }
   .lh-clay:not([data-still]) .lh-clay-camera {
     transition: transform 760ms cubic-bezier(.25, .73, .22, 1);
   }

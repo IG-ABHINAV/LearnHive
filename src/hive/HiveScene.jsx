@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as T from 'three'
+import { sceneContext } from './graphicsPolicy.mjs'
 import { createHiveWorld, rooms } from './HiveWorld'
 
 const vec = (x, y, z) => new T.Vector3(x, y, z)
@@ -33,7 +34,7 @@ function move(from, to, t) {
   const k = t * t * (3 - 2 * t)
   const eye = from.eye.clone().lerp(to.eye, k)
   // Pull back before moving laterally through the atrium, never through a wall.
-  eye.z += Math.sin(Math.PI * k) * (from.approach && to.approach ? 4.4 : .7)
+  if (from.approach || to.approach) eye.z += Math.sin(Math.PI * k) * (from.approach && to.approach ? 4.4 : .7)
   return {
     eye, aim: from.aim.clone().lerp(to.aim, k),
     field: mix(from.field, to.field, k), x: mix(from.x, to.x, k), y: mix(from.y, to.y, k),
@@ -158,10 +159,7 @@ function pressureMonitor(quality, report) {
 }
 
 function mount(canvas, props) {
-  const context = canvas.getContext('webgl2', {
-    alpha: false, antialias: false,
-    powerPreference: props.current.quality === 'high' ? 'default' : 'low-power',
-  })
+  const context = sceneContext(canvas)
   if (!context) throw new Error('WebGL 2 unavailable')
   const renderer = new T.WebGLRenderer({ canvas, context })
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -179,7 +177,7 @@ function mount(canvas, props) {
   let world, post, observer, frame, failed = false, ready = false, disposed = false
   let width = 0, height = 0, mobile = false, aspect = 1, current, origin, destination, started
   let room = props.current.room
-  let quality, pressure
+  let quality, pressure, arriving = false, resolution = 1
   const request = () => {
     if (frame == null && !failed && !disposed && !document.hidden) frame = requestAnimationFrame(draw)
   }
@@ -201,6 +199,14 @@ function mount(canvas, props) {
     frame = null
     if (!width || !height || failed || disposed || document.hidden) return
     try {
+      // The first room formerly had no camera motion until a link was clicked.
+      // Make one short approach, then return to on-demand rendering. Start the
+      // clock after the first draw so shader compilation cannot skip the move.
+      if (!current && room === 'home' && !props.current.reducedMotion) {
+        arriving = true
+        origin = { ...destination, eye: vec(-3.15, 3.48, 24.1) }
+      }
+      if (started == null) started = now
       const instant = !origin || props.current.reducedMotion
       const t = instant ? 1 : clamp((now - started) / 980, 0, 1)
       current = t === 1 ? destination : move(origin, destination, t)
@@ -211,13 +217,14 @@ function mount(canvas, props) {
       if (failed || disposed) return
       if (!ready) {
         ready = true
+        if (arriving) started = null
         canvas.style.opacity = '1'
         props.current.onReady?.()
-      } else if (!instant && now - started > 110 && !document.hidden) {
+      } else if (!instant && !arriving && now - started > 110 && !document.hidden) {
         pressure.measure(now)
       }
       if (t < 1) request()
-      else { origin = null; pressure.reset(!instant) }
+      else { origin = null; arriving = false; pressure.reset(!instant) }
     } catch (error) { fail(error) }
   }
   function resize() {
@@ -231,7 +238,7 @@ function mount(canvas, props) {
       aspect = width / height
       const dpr = pixelRatio(quality, portable || mobile, width, height, hardwareLimit)
       // Avoid a transient full-DPR allocation on the previous viewport size.
-      renderer.setDrawingBufferSize(width, height, dpr)
+      renderer.setDrawingBufferSize(width, height, dpr * resolution)
       post?.resize(canvas.width, canvas.height)
       destination = shot(room, aspect, mobile)
       request()
@@ -240,7 +247,16 @@ function mount(canvas, props) {
   function changeTier(next) {
     quality = next
     ready = false
-    pressure = pressureMonitor(quality, () => props.current.onPressure?.())
+    resolution = 1
+    pressure = pressureMonitor(quality, () => {
+      // One stressed flight should not permanently disable an otherwise
+      // healthy integrated GPU. Try a smaller target before dropping WebGL.
+      if (quality === 'balanced') {
+        resolution = .76
+        pressure = pressureMonitor(quality, () => props.current.onPressure?.())
+        resize()
+      } else props.current.onPressure?.()
+    })
     post?.dispose()
     post = null
     if (quality === 'high') post = lens(renderer, portable)
@@ -251,7 +267,7 @@ function mount(canvas, props) {
   const ray = new T.Raycaster()
   const mouse = new T.Vector2()
   function hit(event) {
-    if (room !== 'home' || !ready || origin) return null
+    if (room !== 'home' || !ready || (origin && !arriving)) return null
     const rect = canvas.getBoundingClientRect()
     mouse.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height)
     ray.setFromCamera(mouse, camera)
@@ -301,6 +317,7 @@ function mount(canvas, props) {
       if (room !== props.current.room) {
         pressure.reset(!props.current.reducedMotion)
         room = props.current.room
+        arriving = false
         origin = current
         destination = shot(room, aspect, mobile)
         started = performance.now()

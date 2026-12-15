@@ -5,7 +5,7 @@ import './practice-room.css'
 
 const screens = ['Preview theater', 'Lab bench', 'Concept thread', 'Practice vending machine', 'Project workshop', 'Graduate gallery']
 
-function Diagram({ topic, values }) {
+export function Diagram({ topic, values }) {
   const [n, size] = values
   const m = readout(topic, values)
   const ink = ['#f5cb84', '#8cd6bd', '#f59778', '#d5b7fa', '#e9b483']

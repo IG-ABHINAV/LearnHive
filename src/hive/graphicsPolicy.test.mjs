@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  afterFirstPaint, capGraphics, initialGraphics, lowerGraphics,
+  afterFirstPaint, browserGraphics, capGraphics, initialGraphics, lowerGraphics, sceneContext,
   readGraphicsPreference, rememberGraphicsPreference,
 } from "./graphicsPolicy.mjs";
 
@@ -67,4 +67,70 @@ test("browsers without requestIdleCallback use a cancelable timer", () => {
   assert.equal(started, 0);
   timers.shift()();
   assert.equal(started, 1);
+});
+
+test("same capability policy for Safari-style missing RAM, coarse input and reduced data", () => {
+  const device = { navigator: { hardwareConcurrency: 8 } };
+  assert.equal(browserGraphics(device), "balanced");
+  device.navigator.hardwareConcurrency = 4;
+  assert.equal(browserGraphics(device), "balanced");
+  device.matchMedia = q => ({ matches: q === "(pointer: coarse)" });
+  assert.equal(browserGraphics(device), "lite");
+  device.navigator.deviceMemory = 8;
+  device.navigator.hardwareConcurrency = 12;
+  device.matchMedia = q => ({ matches: q === "(prefers-reduced-data: reduce)" });
+  assert.equal(browserGraphics(device), "lite");
+  device.navigator.connection = { saveData: true };
+  device.matchMedia = () => ({ matches: false });
+  assert.equal(browserGraphics(device), "lite");
+});
+
+function mockContext(name) {
+  return {
+    RENDERER: 1,
+    getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }),
+    getParameter: key => key === 2 ? name : "WebKit WebGL",
+  };
+}
+
+test("real WebGL2, not a dedicated GPU name or CPU count, enables motion", () => {
+  const names = ["Apple GPU", "Apple M1", "Apple M2 Pro", "Apple M3 Max", "Apple M4", "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+    "Apple M6", "Intel Iris Xe Graphics", "AMD Radeon 780M", "Qualcomm Adreno", "Mali-G78", "WebKit WebGL", ""];
+  for (const name of names) {
+    const gl = mockContext(name);
+    let calls = 0;
+    const canvas = { getContext(type, options) {
+      calls++;
+      assert.equal(type, "webgl2");
+      assert.equal(options.powerPreference, "default");
+      return gl;
+    }};
+    assert.equal(sceneContext(canvas), gl, name);
+    assert.equal(calls, 1);
+  }
+});
+test("hidden or denied renderer info leaves the live context eligible", () => {
+  for (const getExtension of [() => null, () => { throw Error("denied"); }]) {
+    const gl = { ...mockContext("hidden"), getExtension };
+    assert.equal(sceneContext({ getContext: () => gl }), gl);
+  }
+});
+test("explicit software renderers and failed/lost contexts take the fallback", () => {
+  for (const name of ["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))", "llvmpipe (LLVM)", "Mesa softpipe",
+    "Microsoft Basic Render Driver", "Microsoft WARP", "Apple Software Renderer", "Software Rasterizer", "swrast"]) {
+    assert.equal(sceneContext({ getContext: () => mockContext(name) }), null, name);
+  }
+  assert.equal(sceneContext({ getContext: () => null }), null);
+  assert.equal(sceneContext({ getContext: () => { throw Error("blocked"); } }), null);
+  assert.equal(sceneContext({ getContext: () => ({ isContextLost: () => true }) }), null);
+});
+test("WebGL2 retries on the same canvas when antialiasing is unavailable", () => {
+  const aa = [];
+  const gl = mockContext("Apple GPU");
+  const canvas = { getContext(type, options) {
+    aa.push(options.antialias);
+    return options.antialias ? null : gl;
+  }};
+  assert.equal(sceneContext(canvas, true), gl);
+  assert.deepEqual(aa, [true, false]);
 });

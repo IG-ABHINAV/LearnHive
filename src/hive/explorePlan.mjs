@@ -1,3 +1,4 @@
+import {stools} from './studySeats.mjs'
 export const cells = [
   {id:'library', title:'Course Library', detail:'Find your next subject in the stacks.', x:-13,z:0, portal:[-8,0],path:'/catalog',color:'#b36a41'},
   {id:'studio', title:'Teaching Studio', detail:'See where instructors turn ideas into lessons.',x:13,z:0,portal:[8,0],path:'/signup?role=instructor',color:'#c28e57'},
@@ -36,6 +37,7 @@ export function canStand(x,z,r=.3){
   if(z < -8.5 && (z < -17.08+r || Math.abs(x) > 4.23-r))return false
   if(z>17.50-r)return false
   for(const [a,b] of plinths)if((x-a)**2+(z-b)**2<(.36+r)**2)return false
+  for(const seat of stools)if((x-seat.x)**2+(z-seat.z)**2<(.275+r)**2)return false
   for(const rect of boxes){
     const [a,b,w,d]=rect
     const clearance=rect===obstacles.garden[2]?Math.max(r,.63):r

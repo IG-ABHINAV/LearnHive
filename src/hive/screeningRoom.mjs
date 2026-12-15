@@ -1,6 +1,7 @@
 // Original 16 mm demonstration projector. All dimensions in metres. Each
 // assembly is packed by finish, not one draw call per screw or spoke.
 import * as T from 'three'
+import {banks,chairPitch} from './studySeats.mjs'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 
@@ -175,7 +176,7 @@ export function* assembleScreeningRoom(parent,{gpu=false,lite=true,high=false}={
   }
   for(let i=0;i<4;i++){
     yield
-    const x=(i-1.5)*.671
+    const x=(i-1.5)*chairPitch
     P('trim',round(.586,.756,.129,.06),x,.727,.258,-.124)
     P('cloth',round(.547,.624,.142,.069),x,.745,.189,-.124)
     P('cloth',round(.584,.132,.492,.064),x,.439,-.065,.052)
@@ -188,7 +189,7 @@ export function* assembleScreeningRoom(parent,{gpu=false,lite=true,high=false}={
   }
   for(let i=0;i<=4;i++){
     yield
-    const x=(i-2)*.671
+    const x=(i-2)*chairPitch
     P('black',box(.055,.34,.12),x,.47,.015)
     P('bronze',box(.078,.044,.495),x,.614,-.03)
     P('trim',round(.103,.055,.511,.024),x,.660,-.03)
@@ -198,7 +199,7 @@ export function* assembleScreeningRoom(parent,{gpu=false,lite=true,high=false}={
     }
   }
   const row=yield* pod.pack()
-  for(const [i,[x,z]] of [[-2,-2],[2,-2],[-2,0],[2,0]].entries()){
+  for(const [i,[x,z]] of banks.entries()){
     yield
     const section=i?row.clone():row
     section.position.set(x,0,z);if(i)parent.add(section)

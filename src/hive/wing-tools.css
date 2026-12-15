@@ -1,0 +1,17 @@
+.wing-tools {padding-top:.6rem;line-height:1.5}
+.wing-tools p,.wing-tools small {display:block;margin:.55rem 0}
+.wing-tools small {color:#f0d2af;font-size:.87rem}
+.wing-tools .wing-actions {display:flex;flex-wrap:wrap;gap:.48rem;margin:.7rem 0}
+.wing-tools button {min-height:46px;padding:.55rem .84rem;cursor:pointer;touch-action:manipulation;font:600 .94rem/1.25 system-ui;color:#ffe4bd;border:1px solid #c28355;border-radius:.42rem;background:#59351f}
+.wing-tools .wing-actions button:first-child:not(:disabled),.wing-tools button:hover:not(:disabled) {background:#ffdb9e;color:#321908}
+.wing-tools .wing-cards {display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));margin:.8rem 0}
+.wing-tools :is(label,textarea) {display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.wing-tools label {font-weight:650}
+.wing-tools textarea {resize:vertical;margin-top:.4rem;min-height:5.6rem;font:400 1rem/1.45 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;padding:.6rem;border:1px solid #be875b;border-radius:.45rem;background:#fff5dc;color:#302015}
+.wing-tools textarea::placeholder {color:#685541}
+.wing-tools textarea:focus-visible,.wing-tools h3:focus-visible {outline:3px solid #478983;outline-offset:2px}
+.wing-tools .wing-paper {margin:.9rem 0;padding:clamp(.8rem,3vw,1.3rem);border-radius:.4rem;border-left:.4rem solid #d5975f;color:#382314;background:#ffebc9}
+.wing-tools .wing-paper h3 {font:600 1.24rem/1.35 Georgia,serif;color:#78401d}
+.wing-tools .wing-paper p {white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;line-height:1.6}
+.wing-tools .lh-compass {padding:.5rem .72rem}
+@media(max-width:500px){.wing-tools .wing-actions button{flex:1 1 auto}.wing-tools .wing-cards textarea{height:6rem}}

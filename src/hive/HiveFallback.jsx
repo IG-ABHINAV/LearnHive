@@ -463,7 +463,8 @@ export default function HiveFallback({ room = 'home', reducedMotion = false, onE
   const { width, height } = size;
   const mobile = width < 900;
   const focus = Object.hasOwn(rooms, room) ? rooms[room] : null;
-  const still = lite || reducedMotion;
+  // A lighter illustration is a rendering choice, not a motion preference.
+  const still = reducedMotion;
   const [x,y,scale] = focus ?? (mobile ? [852,378,1] : [858,393,1]);
   const wide = mobile ? Math.min(width/590, height/760) : Math.min(width/1380, height/750);
   const close = mobile ? Math.min(width/406, height/1052) : Math.min(width/990, height/514);

@@ -17,6 +17,49 @@ export function initialGraphics({
   return "balanced";
 }
 
+export const reducedDataQuery = "(prefers-reduced-data: reduce)";
+
+export function dataSaver(browser = globalThis) {
+  return !!(browser.navigator?.connection?.saveData || browser.matchMedia?.(reducedDataQuery).matches);
+}
+
+export function browserGraphics(browser = globalThis) {
+  const { deviceMemory, hardwareConcurrency, connection } = browser.navigator || {};
+  return initialGraphics({
+    memory: deviceMemory,
+    cores: hardwareConcurrency,
+    coarse: browser.matchMedia?.("(pointer: coarse)").matches,
+    saveData: dataSaver(browser),
+    effectiveType: connection?.effectiveType,
+  });
+}
+
+// Inspect the renderer we will actually draw with, never a throwaway context.
+// A masked renderer, a missing debug extension or "Apple GPU" is not evidence
+// of software rendering. No user agent, model whitelist or renderer telemetry.
+const softwareRenderer = /\b(swiftshader|llvmpipe|softpipe|swrast|software rasterizer|microsoft basic render driver|microsoft warp|apple software renderer)\b/i;
+
+export function sceneContext(canvas, antialias = false) {
+  function open(aa) {
+    try {
+      return canvas.getContext("webgl2", { alpha: false, antialias: aa, powerPreference: "default" });
+    } catch {
+      return null;
+    }
+  }
+  // Some drivers can create a normal WebGL2 context but not a multisampled one.
+  const gl = open(antialias) || (antialias ? open(false) : null);
+  if (!gl || gl.isContextLost?.()) return null;
+  try {
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+    if (softwareRenderer.test(renderer)) return null;
+  } catch {
+    // Privacy settings may explicitly deny access to renderer info.
+  }
+  return gl;
+}
+
 export function lowerGraphics(tier) {
   return tier === "high" ? "balanced" : "lite";
 }

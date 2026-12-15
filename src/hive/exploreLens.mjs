@@ -3,6 +3,47 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {canStand} from './explorePlan.mjs'
+import {seats} from './studySeats.mjs'
+
+// Ray-test only on a tap, against the same camera and world coordinates
+// used by both renderers. Chair cushions and backs are separate so a ray
+// through the gaps can reach the next row.
+const targets=[]
+function target(room,action,x,y,z,w,h,d){
+  const box=new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d))
+  targets.push({room,action,box})
+}
+for(const seat of seats){
+  const {x,z,room}=seat
+  if(room==='classroom'){
+    target(room,seat,x,.46,z,.655,.25,.54)
+    target(room,seat,x,.735,z+.29,.64,.77,.25)
+  }else target(room,seat,x,.29,z,.545,.52,.545)
+}
+// Separate the plinth, camera body and raised film reels. A single tall
+// pedestal box would intercept nearby chair taps on a narrow screen.
+target('classroom','projector',0,.39,-11.55,.67,.78,.67)
+target('classroom','projector',0,.97,-11.6,.29,.4,.53)
+target('classroom','projector',.11,1.25,-11.55,.15,.35,.64)
+target('classroom','projector',0,2.45,-17.14,5.55,2.5,.07)
+target('library','shelf',-17.2,1.45,0,1.4,2.9,3.65)
+for(const s of [-1,1]){
+  target('library','shelf',-15.9,1.35,s*3,1.35,2.7,3.6)
+  target('library','shelf',-13,.62,s*3,3.8,.21,.91)
+  target('studio','studio',15,.88,s*2,1.1,.73,.25)
+}
+target('garden','garden',0,.9,13.8,.69,.49,.69)
+export function pickStudy(camera,room,x,y){
+  const caster=new T.Raycaster(),hit=new T.Vector3()
+  caster.setFromCamera({x,y},camera)
+  let result,nearest=Infinity
+  for(const t of targets){
+    if(t.room!==room||!caster.ray.intersectBox(t.box,hit))continue
+    const distance=caster.ray.origin.distanceTo(hit)
+    if(distance<nearest){result=t.action;nearest=distance}
+  }
+  return result
+}
 
 export const book={x:-12.60,y:.596,z:-2.84}
 export const lamp={x:-12.93,y:.596,z:-3.04}
@@ -22,11 +63,19 @@ export function setLens(camera,g){
   const inspecting=g.focus!=null
   const cinema=g.focus>=3
   const portrait=camera.aspect<.95
-  const fov=cinema?(g.focus===5?(portrait?81:51):portrait?79:48):inspecting?Math.min(85,2*Math.atan(.475/Math.min(1,camera.aspect*1.28))*180/Math.PI):g.third?55:65
+  // Face the 5.45 × 2.44 m plate head-on, at a distance of 5 m.
+  // Keep the native video controls aligned at every aspect ratio.
+  const fov=g.focus===6?2*Math.atan(Math.max(2.05,2.93/camera.aspect)/5)*180/Math.PI:
+    cinema?(g.focus===5?(portrait?81:51):portrait?79:48):inspecting?Math.min(85,2*Math.atan(.475/Math.min(1,camera.aspect*1.28))*180/Math.PI):g.third?55:65
   if(fov!==camera.fov){
     camera.fov=fov;camera.near=inspecting?.016:.075;camera.updateProjectionMatrix()
   }
   if(cinema){
+    if(g.focus===6){
+      camera.position.set(0,2.45,-12.13)
+      camera.lookAt(0,2.45,-17.13)
+      return false
+    }
     const view=g.focus===3?[.947,.49,-.324,.073,.298,0]:g.focus===4?[.322,.356,-.627,.056,.278,-.162]:null
     if(view){
       const [x,y,z,tx,ty,tz]=view,k=portrait?Math.max(1,.526/camera.aspect):1
@@ -45,6 +94,11 @@ export function setLens(camera,g){
     camera.lookAt(book.x,book.y+.019,book.z+(g.focus===0?.015:0))
     // Reserve lower space for the native lens switcher on short screens.
     camera.rotateX(camera.aspect>1?-.075:-.025)
+    return false
+  }
+  if(g.seat){
+    camera.position.set(p.x,1.25,p.z)
+    camera.lookAt(p.x+dx,1.25+dy,p.z+dz)
     return false
   }
   if(g.third){
@@ -222,6 +276,10 @@ export function buildCast(world,game,quality,report,gpu=true){
     actorMesh,volumes,player,desk,extra,
     get edition(){return hasBook?edition:'pending'},
     update(camera,g,dt,pressure=false){
+      if(g.studyCamera!==camera){
+        g.studyCamera=camera
+        g.pickStudy=(room,x,y)=>pickStudy(camera,room,x,y)
+      }
       const p=g.player, focus=g.focus!=null&&g.focus<3
       const show=setLens(camera,g)
       if(!potsLoaded&&!game.saveData)bringFurniture()

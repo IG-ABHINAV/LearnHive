@@ -9,7 +9,7 @@ import { logout } from "../services/operations/sessionActions";
 import { ACCOUNT_TYPE } from "../utils/constants";
 import HiveFallback from "./HiveFallback";
 import {
-  afterFirstPaint, capGraphics, initialGraphics, lowerGraphics,
+  afterFirstPaint, browserGraphics, capGraphics, lowerGraphics, reducedDataQuery,
   readGraphicsPreference, rememberGraphicsPreference,
 } from "./graphicsPolicy.mjs";
 import "./hive-shell.css";
@@ -99,20 +99,6 @@ class Boundary extends Component {
   }
 }
 
-const coarseQuery = "(pointer: coarse)";
-const reducedDataQuery = "(prefers-reduced-data: reduce)";
-
-function graphicsHint() {
-  const { deviceMemory, hardwareConcurrency, connection } = window.navigator;
-  return initialGraphics({
-    memory: deviceMemory,
-    cores: hardwareConcurrency,
-    coarse: window.matchMedia(coarseQuery).matches,
-    saveData: connection?.saveData || window.matchMedia(reducedDataQuery).matches,
-    effectiveType: connection?.effectiveType,
-  });
-}
-
 function watchGraphicsHint(notify) {
   const data = window.matchMedia(reducedDataQuery);
   const connection = window.navigator.connection;
@@ -134,7 +120,7 @@ function readPreference() {
 
 function World({ room, reducedMotion, links, preference }) {
   const navigate = useNavigate();
-  const hint = useSyncExternalStore(watchGraphicsHint, graphicsHint, () => "lite");
+  const hint = useSyncExternalStore(watchGraphicsHint, browserGraphics, () => "lite");
   const [ceiling, setCeiling] = useState("high");
   const [started, setStarted] = useState(false);
   const [ready, setReady] = useState(false);
@@ -178,7 +164,8 @@ function World({ room, reducedMotion, links, preference }) {
   return (
     <div className="hive-world" aria-hidden="true" data-renderer={renderer} data-quality={target}>
       {(!fadedIn || renderer === "fallback") && (
-        <HiveFallback room={room} lite={target !== "high"} reducedMotion={reducedMotion} onEnter={onEnter} />
+        <HiveFallback room={room} lite={target !== "high"}
+          reducedMotion={reducedMotion || preference === "lite"} onEnter={onEnter} />
       )}
       {enabled && started && (
         <Boundary onFailure={onError} fallback={null}>
@@ -306,17 +293,17 @@ function Directory({ home, directions, still, systemMotion, toggleStill, graphic
 
 export default function HiveShell({ children }) {
   const location = useLocation();
-  if (/^\/explore\/?$/i.test(location.pathname)) return <Suspense fallback={<main className="explore-loading" role="status">Opening Explore…</main>}><Explore /></Suspense>;
-  return <StoryShell>{children}</StoryShell>;
+  const systemMotion = useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => true);
+  const [still, setStill] = useState(false);
+  if (/^\/explore\/?$/i.test(location.pathname)) return <Suspense fallback={<main className="explore-loading" role="status">Opening Explore…</main>}><Explore reducedMotion={still || systemMotion} /></Suspense>;
+  return <StoryShell systemMotion={systemMotion} still={still} setStill={setStill}>{children}</StoryShell>;
 }
 
-function StoryShell({ children }) {
+function StoryShell({ children, systemMotion, still, setStill }) {
   const { pathname, search, hash } = useLocation();
   const room = roomFor(pathname, search);
   const home = room === "home";
   const directions = useDirections();
-  const systemMotion = useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => true);
-  const [still, setStill] = useState(false);
   const [graphics, setGraphics] = useState(readPreference);
   const reducedMotion = still || systemMotion;
   const changeGraphics = value => {

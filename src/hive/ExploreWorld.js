@@ -1,6 +1,8 @@
 import * as T from 'three'
+import {dataSaver} from './graphicsPolicy.mjs'
 import {galleryWalls,entrances,sheetFor,tileFor,wallPosition} from './galleryWalls.mjs'
 import {assembleScreeningRoom,eclipsePlate} from './screeningRoom.mjs'
+import {stools} from './studySeats.mjs'
 import {sectors,obstacles,discoveries,gallery,libraryArt} from './explorePlan.mjs'
 import {surfaceScale,roofLight} from './atriumMaterials.mjs'
 
@@ -97,7 +99,7 @@ export function makeCampus(lite,{gpu=false,high=false,sunPreview=false,onTexture
   let projector=null
   const shared={}
   let alive=true
-  const saveData=!!globalThis.navigator?.connection?.saveData
+  const saveData=dataSaver()
   const walls=galleryWalls({lite,saveData,onTexture,textures,signs})
   const materialKey=c=>c===floorClay?'floor':[wall,wallBase,frieze].includes(c)?'wall':
     [wood,'#5b3426','#a07147',darkTile,'#673d27','#553222'].includes(c)?'wood':[edge,cream,rimStone,ivoryTile].includes(c)?'stone':null
@@ -418,6 +420,17 @@ export function makeCampus(lite,{gpu=false,high=false,sunPreview=false,onTexture
       for(const s of [-1,1]) decor(wood,x+s*w*.35,.25,z,.14,.49,.55)
       decor('#a07147',x,.53,z,w,.13,.91)
       decor(gold,x,.465,z+.37,w,.026,.06)
+    }
+    for(const seat of stools)if(seat.room===sector.id){
+      const x=seat.x-sector.x,z=seat.z-sector.z
+      for(const s of [-1,1])for(const t of [-1,1]){
+        decor(wood,x+s*.143,.21,z+t*.143,.047,.42,.047)
+        decor(gold,x+s*.143,.035,z+t*.143,.049,.048,.049)
+      }
+      round(wood,x,.39,z,.265,.063,.265)
+      round(gold,x,.425,z,.269,.014,.269)
+      round(seat.room==='studio'?terraTile:oliveTile,x,.457,z,.256,.059,.256)
+      round(wood,x,.492,z,.047,.012,.047)
     }
     if(sector.id==='atrium'){
       for(const o of obstacles.atrium.slice(1)) plant(o[0],o[1],0,1.65)

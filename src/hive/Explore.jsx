@@ -1,11 +1,13 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
 import {cells,sectors,obstacles,discoveries,campusEntry,sectorAt,movePlayer,stepInput,lookDelta,arrivals,cueAt,gallery,libraryArt} from './explorePlan.mjs'
-import {readGraphicsPreference,initialGraphics} from './graphicsPolicy.mjs'
+import {browserGraphics,dataSaver,readGraphicsPreference} from './graphicsPolicy.mjs'
 import {aimedStudy} from './printStudies.mjs'
 import './hive-explore.css'
 import CampusJournal from './CampusJournal.mjs'
 import PracticeRoom from './PracticeRoom.jsx'
+import {nearestSeat} from './studySeats.mjs'
+import {StudyTools,wingActions} from './StudyTools.jsx'
 
 function Illustration({art}){
   if(!art.count)return <img className="explore-art" src={art.src} alt={art.title}/>
@@ -55,15 +57,16 @@ function campusMap(p,large,visited){
   </>
 }
 
-export default function Explore(){
+export default function Explore({reducedMotion=false}){
   const location=useLocation()
   const tree=treeChoice(location.search)
   const [treeStatus,reportTree]=useState('waiting')
   const [arrival]=useState(()=>lastVisit?.key===location.key?lastVisit:{p:entrance(),pitch:.02,seen:['atrium']})
   const game=useRef(null)
   if(!game.current)game.current={player:arrival.p,yaw:arrival.p.yaw,pitch:arrival.pitch,filmTime:0,third:false,moving:false,running:false,draw:null,
-    sunTree:tree,reportSunTree:reportTree,wake:()=>{},joy:[0,0],drag:false,focus:null,saveData:!!navigator.connection?.saveData}
+    sunTree:tree,reportSunTree:reportTree,wake:()=>{},joy:[0,0],drag:false,focus:null,saveData:dataSaver()}
   const g=game.current
+  useEffect(()=>{g.reducedMotion=reducedMotion;g.wake()},[g,reducedMotion])
   const navigate=useNavigate()
   useEffect(()=>{g.sunTree=tree;g.wake()},[g,tree])
   function switchTree(e){
@@ -76,12 +79,8 @@ export default function Explore(){
     enter('garden')
   }
   const [quality]=useState(()=>{
-    try{
-      const n=navigator
-      return readGraphicsPreference(localStorage)==='lite'?'lite':initialGraphics({
-        memory:n.deviceMemory,cores:n.hardwareConcurrency,coarse:matchMedia('(pointer: coarse)').matches,
-        saveData:n.connection?.saveData,effectiveType:n.connection?.effectiveType})
-    }catch{return 'balanced'}
+    try{if(readGraphicsPreference(localStorage)==='lite')return 'lite'}catch{}
+    return browserGraphics()
   })
   const [mode,setMode]=useState('loading'),[third,setThird]=useState(false),[map,setMap]=useState(false),[modelError,setModelError]=useState(false)
   const seenRef=useRef(new Set(arrival.seen))
@@ -92,10 +91,12 @@ export default function Explore(){
     catch{return []}
   })
   const [entry,setEntry]=useState(null)
+  const [seat,setSeat]=useState(null)
+  const tools=['seats','projector','shelf','workshop','retreat'].includes(entry)
   const artwork=typeof entry==='object'?entry:gallery.find(item=>item.id===entry)||libraryArt.find(item=>item.id===entry)
   const [angle,setAngle]=useState(0)
   function changeAngle(i){g.focus=i;setAngle(i);g.wake()}
-  const isLens=(entry==='classroom'||entry==='library')&&mode!=='map'
+  const isLens=(entry==='classroom'||entry==='library'||(entry==='projector'&&g.focus===6))&&mode!=='map'
   useEffect(()=>{
     if(entry){
       releaseInputs();g.wake()
@@ -129,6 +130,7 @@ export default function Explore(){
     g.third=!g.third;setThird(g.third);g.wake()
   }
   const reset=()=>{
+    stand()
     g.player=entrance();g.yaw=g.player.yaw;g.pitch=.02
     setState(v=>({...v,id:'atrium',p:{...g.player,yaw:g.yaw}}));g.wake()
   }
@@ -137,6 +139,7 @@ export default function Explore(){
     g.joy=[0,0];g.drag=false;setStick([0,0])
   }
   function enter(id){
+    stand()
     releaseInputs()
     const stop=arrivals[id]
     g.player={x:stop.x,z:stop.z,heading:stop.yaw+Math.PI}
@@ -146,8 +149,31 @@ export default function Explore(){
     setMap(false);g.wake();view.current?.focus()
   }
   function visit(path){
-    lastVisit={key:location.key,p:{...g.player,yaw:g.yaw},pitch:g.pitch,seen:[...seenRef.current]}
+    const walk=g.beforeSeat||g
+    lastVisit={key:location.key,p:{...walk.player,yaw:walk.yaw},pitch:walk.pitch,seen:[...seenRef.current]}
     navigate(path,{state:{fromExplore:true}})
+  }
+  function stand(){
+    if(!g.seat)return
+    releaseInputs()
+    Object.assign(g,g.beforeSeat,{seat:null,beforeSeat:null})
+    setSeat(null);setThird(g.third)
+    g.wake();view.current?.focus()
+  }
+  function sit(at){
+    if(!at||sectorAt(g.player.x,g.player.z).id!==at.room)return
+    releaseInputs()
+    if(!g.seat)g.beforeSeat={player:g.player,yaw:g.yaw,pitch:g.pitch,third:g.third}
+    g.seat=at;g.focus=null;g.third=false
+    g.player={x:at.x,z:at.z,heading:at.yaw+Math.PI}
+    g.yaw=at.yaw;g.pitch=at.pitch
+    setSeat(at);setThird(false);setMap(false)
+    view.current?.querySelector('.explore-note[open]')?.close()
+    g.wake();view.current?.focus()
+  }
+  function openTools(which){
+    releaseInputs();setMap(false);g.focus=null;g.wake()
+    setEntry(which)
   }
   const journal=['dial','desk','passport'].includes(entry)
   function focusWing(page){
@@ -184,6 +210,7 @@ export default function Explore(){
       last=now
       let [x,z]=g.joy
       for(const key of k.keys){const d=keys[key];if(d){x+=d[0];z+=d[1]}}
+      if(g.seat)x=z=0
       const spin=Number(k.keys.has('KeyL'))-Number(k.keys.has('KeyJ'))
       if(spin)g.yaw-=spin*dt*1.65
       const old=g.player
@@ -204,14 +231,16 @@ export default function Explore(){
         })
       }
       g.interacting=!!(x||z||spin||g.drag)
-      const rolling=(g.focus===3||g.focus===4||(g.focus==null&&here.id==='classroom'))&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+      const rolling=!g.reducedMotion&&(g.focus===3||g.focus===4||(g.focus==null&&here.id==='classroom'))
       if(rolling)g.filmTime+=dt
       g.draw?.(g,dt)
       clearTimeout(idle)
       if(g.moving||spin)wake()
       else if(g.interacting)last=null
-      else if(rolling&&!g.software&&quality!=='lite')idle=setTimeout(wake,50)
-      else if(g.third&&!g.software&&g.focus==null&&!matchMedia('(prefers-reduced-motion: reduce)').matches)idle=setTimeout(wake,g.software||quality==='lite'?95:50)
+      else if(g.draw&&!g.software&&!g.reducedMotion&&(rolling||(g.third&&g.focus==null))){
+        // Data saver reduces texture cost and cadence, not the projector animation.
+        idle=setTimeout(wake,quality==='lite'?95:50)
+      }
       else last=null
     }
     function keydown(e){
@@ -219,9 +248,13 @@ export default function Explore(){
       if(e.repeat&&k.keys.has(e.code))return
       if((e.target instanceof HTMLElement)&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
       if(keys[e.code]||['KeyJ','KeyL','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();k.keys.add(e.code);wake()}
-      else if(e.code==='KeyV'&&!e.repeat&&g.supportsThird){g.third=!g.third;setThird(g.third);wake()}
-      else if(e.code==='KeyE'&&!e.repeat){view.current?.querySelector('.explore-room button')?.click()}
-      else if(e.code==='Escape'){setMap(false);view.current?.focus()}
+      else if(e.code==='KeyV'&&!e.repeat&&!g.seat&&g.supportsThird){g.third=!g.third;setThird(g.third);wake()}
+      else if(e.code==='KeyE'&&!e.repeat){view.current?.querySelector('.explore-room button, .lh-study-action')?.click()}
+      else if(e.code==='Escape'){
+        if(view.current?.querySelector('.explore-minimap'))setMap(false)
+        else stand()
+        view.current?.focus()
+      }
     }
     const up=e=>{k.keys.delete(e.code);wake()}
     const clear=()=>{
@@ -237,19 +270,28 @@ export default function Explore(){
   },[g,navigate,quality])
   function dragStart(e){
     if(e.button!==0||controls.current.look!=null)return
-    controls.current.look={id:e.pointerId,x:e.clientX,y:e.clientY};
+    controls.current.look={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};
     e.currentTarget.setPointerCapture(e.pointerId);g.drag=true;g.wake()
   }
   function drag(e){
     const k=controls.current.look
     if(k?.id!==e.pointerId)return
+    if(Math.hypot(e.clientX-k.startX,e.clientY-k.startY)>6)k.moved=true
     const [yaw,pitch]=lookDelta(g.yaw,g.pitch,e.clientX-k.x,e.clientY-k.y)
     g.yaw=yaw;g.pitch=pitch
     k.x=e.clientX;k.y=e.clientY;g.wake()
   }
   function dragEnd(e){
-    if(controls.current.look?.id!==e.pointerId)return
+    const k=controls.current.look
+    if(k?.id!==e.pointerId)return
     controls.current.look=null;g.drag=false;g.wake()
+    if(e.type!=='pointerup'||k.moved||Math.hypot(e.clientX-k.startX,e.clientY-k.startY)>6||
+       map||entry||!['real','software'].includes(mode))return
+    const r=e.currentTarget.getBoundingClientRect()
+    const hit=g.pickStudy?.(sectorAt(g.player.x,g.player.z).id,
+      2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)
+    if(typeof hit==='object')sit(hit)
+    else if(hit)openTools(wingActions[hit]?.id||hit)
   }
   function joystick(e){
     const r=e.currentTarget.getBoundingClientRect(),max=r.width*.35
@@ -263,6 +305,8 @@ export default function Explore(){
     controls.current.joy=null;g.joy=[0,0];setStick(g.joy);g.wake()
   }
   const room=sectors.find(s=>s.id===state.id)
+  const activity=wingActions[room.id]
+  const near=!seat&&activity&&nearestSeat(room.id,state.p)
   const fallback=cueAt(state.p)
   const study=(mode==='real'||mode==='software')&&aimedStudy(g.studies?.[room.id],state.p)
   const cue=study&&fallback?.kind!=='door'?{kind:'art',id:study,label:study.title}:fallback ??
@@ -305,24 +349,34 @@ export default function Explore(){
     </aside>}
     {['real','software'].includes(mode)&&!third&&<div className="explore-target" aria-hidden="true"/>}
     <div className="explore-room" role="group" aria-label={room.title} aria-live="polite">
-      {cue&&!map&&!entry&&<button className={'explore-visit'+(cue.kind==='inspect'?' explore-discovery':'')} onClick={()=>activate(cue)}>
+      {!map&&!entry&&near&&!cue?<button className="explore-visit" onClick={()=>sit(near)}>
+        <kbd className="explore-desktop-key" aria-hidden="true">E</kbd> Sit · {near.id}
+      </button>:cue&&!seat&&!map&&!entry&&<button className={'explore-visit'+(cue.kind==='inspect'?' explore-discovery':'')} onClick={()=>activate(cue)}>
         <kbd className="explore-desktop-key" aria-hidden="true">E</kbd> <b className="explore-tap-cue" aria-hidden="true">Tap</b> {cue.label}
       </button>}
     </div>
+    {activity&&!map&&!entry&&<nav className="lh-wing-actions" aria-label="Room activities">
+      <button className="explore-pill lh-study-action" onClick={()=>openTools(activity.id)}>{activity.label}</button>
+      <button className="explore-pill" onClick={()=>openTools('seats')}>{seat?'Seat · '+seat.id:'Choose seat'}</button>
+      {seat&&<button className="explore-pill" onClick={stand}>Stand up</button>}
+    </nav>}
     <div className="explore-controls">
-      <div className="explore-joystick" aria-label="Touch joystick"
+      {!seat&&<div className="explore-joystick" aria-label="Touch joystick"
         onPointerDown={e=>{if(controls.current.joy!=null)return;controls.current.joy=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystick(e)}}
         onPointerMove={e=>{if(controls.current.joy===e.pointerId)joystick(e)}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
         <span style={{transform:`translate(${stick[0]*24}px,${stick[1]*24}px)`}}/>
-      </div>
-      <p className="explore-keyboard"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>·</span> Drag to look</p>
+      </div>}
+      <p className="explore-keyboard">{seat?<><kbd>Esc</kbd> Stand up</>:<><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</>} <span>·</span> Drag to look</p>
       <div className="explore-actions">
-        {['real','software'].includes(mode)&&!modelError&&<button className="explore-pill" onClick={changeView}>{third?'First person':'Third person'}</button>}
+        {!seat&&['real','software'].includes(mode)&&!modelError&&<button className="explore-pill" onClick={changeView}>{third?'First person':'Third person'}</button>}
         <button className="explore-pill" onClick={()=>document.querySelector('.explore-help:not(.explore-note)').showModal()}>Controls</button>
       </div>
     </div>
-    <dialog className={'explore-help explore-note'+(isLens?' explore-book':journal?' cj-dialog':entry==='practice'?' lhp-dialog':'')} aria-label={entry==='practice'?'Projection lab':journal?'Campus journal':artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);view.current?.focus()}}
+    <dialog className={'explore-help explore-note'+(tools?' lh-study-dialog':isLens?' explore-book':journal?' cj-dialog':entry==='practice'?' lhp-dialog':'')} aria-label={tools?(entry==='seats'?'Choose seat':activity?.label):entry==='practice'?'Projection lab':journal?'Campus journal':artwork?.title||discoveries[entry]?.title} onClose={()=>{g.focus=null;g.wake();setEntry(null);setAngle(0);view.current?.focus()}}
       onKeyDown={e=>{if(e.code==='KeyE'&&!e.repeat&&entry==='classroom'&&angle===5){e.preventDefault();visit('/catalog')}}}>
+      {tools&&<StudyTools room={room.id} entry={entry} visit={visit} seat={seat} sit={sit}
+        project={mode==='map'?null:on=>changeAngle(on?6:null)}
+        openPractice={()=>setEntry('practice')}/>}
       {journal&&<>
         <form method="dialog"><button className="explore-pill">Back to campus</button></form>
         <CampusJournal start={entry} visit={visit} focusWing={focusWing}/>
@@ -331,10 +385,12 @@ export default function Explore(){
         <form className="lhp-close" method="dialog"><button className="explore-pill">Back to campus</button></form>
         <PracticeRoom/>
       </>}
-      {!journal&&entry!=='practice'&&(artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
+      {!tools&&!journal&&entry!=='practice'&&(artwork?<><h2>{artwork.title}</h2><Illustration art={artwork}/><p>{artwork.note}</p></>:
        entry&&<><span>FIELD NOTE · {found.length} / 4</span><h2>{discoveries[entry].title}</h2><p>{discoveries[entry].note}</p></>)}
       {entry==='garden'&&<button className="explore-pill" onClick={()=>openJournal('dial')}>Turn the sundial</button>}
       {entry==='library'&&<button className="explore-pill" onClick={()=>openJournal('desk')}>Course previews</button>}
+      {entry==='library'&&<button className="explore-pill" onClick={()=>{if(room.id!=='library')enter('library');openTools('shelf')}}>Read a book</button>}
+      {entry==='classroom'&&<button className="explore-pill" onClick={()=>{if(room.id!=='classroom')enter('classroom');openTools('projector')}}>Use projector</button>}
       {entry==='library'&&mode!=='map'&&<div className="explore-lenses" aria-label="Book views">
         {['Cover','Pages','Spine'].map((label,i)=><button className="explore-pill" aria-pressed={angle===i} onClick={()=>changeAngle(i)} key={label}>{label}</button>)}
       </div>}
@@ -343,12 +399,13 @@ export default function Explore(){
       </div>}
       {entry==='classroom'&&angle===5&&<button className="explore-visit explore-catalog" onClick={()=>visit('/catalog')}><kbd className="explore-desktop-key" aria-hidden="true">E</kbd> Browse courses</button>}
       {entry==='classroom'&&<button className="explore-pill" onClick={()=>{g.focus=null;g.wake();setEntry('practice')}}>Projection lab</button>}
-      {!journal&&entry!=='practice'&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
+      {!tools&&!journal&&entry!=='practice'&&<form method="dialog"><button className="explore-pill">Keep exploring</button></form>}
     </dialog>
     <dialog className="explore-help" onClose={()=>view.current?.focus()}>
       <span>FIELD GUIDE</span><h2>Walk the Hive</h2>
       <p>Use <strong>WASD</strong> or the arrow keys to walk, <strong>Shift</strong> to run, and drag or press <strong>J/L</strong> to turn. On touchscreens, move with the joystick and drag the scene to look.</p>
       <p>Use <strong>Map</strong> to jump to a wing. Walk up to a door, object or screen and <strong>tap the action button</strong> near the top. With a keyboard, press <strong>E</strong>. Use the camera button or <strong>V</strong> to switch views.</p>
+      <p>Tap a chair or use <strong>Choose seat</strong>. Your view drops to sitting height. Drag to look around. Press <strong>Esc</strong> or <strong>Stand up</strong> to return to your walking spot. Tap the shelves, projector, studio monitor or bell to use them.</p>
       <p>Campus guide: <a href="/explore/character-license.txt" target="_blank" rel="noreferrer">Microsoft Rocketbox · adapted by Rohit Biradar, MIT</a>. Backup: <a href={asset} target="_blank" rel="noreferrer">Male Adventurer by manoeldarochadeoliveira</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Optimized for LearnHive. Library bookcase: <a href="https://sketchfab.com/3d-models/antique-wooden-bookcase-game-model-75aa9519195647d99cf1e2d4863dbe87" target="_blank" rel="noreferrer">Lorenzo Drago</a>, CC BY 4.0; textures resized. Poly Haven: <a href="https://polyhaven.com/a/potted_plant_04" target="_blank" rel="noreferrer">Potted Plant 04, James Ray Cock</a> and <a href="https://polyhaven.com/a/planter_pot_clay" target="_blank" rel="noreferrer">Planter Pot Clay, Amal Kumar</a> (CC0).</p>
       <button className="explore-pill" onClick={()=>{reset();document.querySelector('.explore-help:not(.explore-note)').close()}}>Return to spawn</button>{' '}
       <form method="dialog" style={{display:'inline'}}><button autoFocus className="explore-pill">Resume</button></form>

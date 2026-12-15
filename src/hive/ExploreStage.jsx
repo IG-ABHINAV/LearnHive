@@ -1,5 +1,6 @@
 import {useEffect,useRef} from 'react'
 import * as T from 'three'
+import {sceneContext} from './graphicsPolicy.mjs'
 import {sectorAt} from './explorePlan.mjs'
 import {makeCampus} from './ExploreWorld'
 import {buildCast} from './exploreLens.mjs'
@@ -21,7 +22,7 @@ function studioFill(){
 }
 function attach(canvas, game, quality, report){
   const low=quality==='lite', high=quality==='high'
-  const gl=canvas.getContext('webgl2',{antialias:!low,alpha:false,powerPreference:high?'high-performance':'low-power'})
+  const gl=sceneContext(canvas,!low)
   if(!gl)throw new Error('WebGL 2 unavailable')
   const r=new T.WebGLRenderer({canvas,context:gl});r.setClearColor('#bd8d6b')
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12
@@ -41,20 +42,24 @@ function attach(canvas, game, quality, report){
     sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.bias=-.00012;sun.shadow.normalBias=.013
   }
-  let dispose=false,ready=false,slow=0,lastQuality=0,lastScale=1
-  const fail=()=>{if(!dispose)report(false)}
+  const maxSide=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),r.capabilities.maxTextureSize)
+  let dispose=false,failed=false,ready=false,slow=0,lastQuality=0,lastScale=1
+  const fail=()=>{if(!dispose&&!failed){failed=true;report(false)}}
   r.debug.onShaderError=fail
   const resize=()=>{
     const a=Math.max(1,canvas.clientWidth),b=Math.max(1,canvas.clientHeight)
     const tight=a<850||matchMedia('(pointer: coarse)').matches
     const pixels=low?565000:high?(tight?1296000:2359296):tight?800000:1180000
-    const dpr=Math.min(devicePixelRatio||1,low?1.17:high?2:1.45,Math.sqrt(pixels/(a*b)))*lastScale
+    const dpr=Math.min(devicePixelRatio||1,low?1.17:high?2:1.45,Math.sqrt(pixels/(a*b)),maxSide/Math.max(a,b))*lastScale
     r.setDrawingBufferSize(a,b,dpr)
     cam.aspect=a/b;cam.updateProjectionMatrix();game.wake()
   }
   const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
   const render=(g,dt)=>{
-    if(dispose)return
+    if(dispose||failed)return
+    try{draw(g,dt)}catch{fail()}
+  }
+  function draw(g,dt){
     const p=g.player,here=g.focus>=3?sectorAt(0,-13):g.focus!=null?sectorAt(-13,-2.84):sectorAt(p.x,p.z)
     cast.update(cam,g,dt,lastScale<.76)
     if(!low){
@@ -65,6 +70,7 @@ function attach(canvas, game, quality, report){
     const count=world.update(cam,here,p,g.filmTime)
     preview?.update(g.sunTree,here.id,g.saveData)
     r.render(world.scene,cam)
+    if(failed)return
     canvas.dataset.zones=String(count)
     canvas.dataset.edition=cast.edition
     if(!ready){ready=true;report(true)}
