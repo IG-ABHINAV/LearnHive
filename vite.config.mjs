@@ -24,4 +24,13 @@ export default defineConfig({
     // Match the same-origin Vercel function when running npm run dev.
     proxy: { "/api/v1": "http://127.0.0.1:4000" },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        entryFileNames: "assets/[name]-[hash]-v2.js",
+        chunkFileNames: "assets/[name]-[hash]-v2.js",
+        assetFileNames: "assets/[name]-[hash]-v2.[ext]",
+      },
+    },
+  },
 });
